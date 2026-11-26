@@ -101,9 +101,8 @@ TEST(dropped_sphere_comes_to_rest_on_floor) {
 TEST(fr10_large_frame_spike_is_clamped) {
     // A 1 s hitch must run at most 0.25 s of simulation (15 fixed steps).
     setUp();
-    int before = physicsGetStepsThisFrame(P);
     physicsStep(P, 1.0f);
-    int steps = physicsGetStepsThisFrame(P) - before;
+    int steps = physicsGetStepsThisFrame(P);
     CHECK(steps >= 14 && steps <= 15);
     tearDown();
 }
@@ -123,8 +122,9 @@ TEST(fr10_spikes_do_not_tunnel_through_floor) {
     tearDown();
 }
 // "Steps this frame" is used by updatePhysicsECS to decide whether to advance the
-// interpolation window. It is never reset, so after the first step every frame
-// looks like a step frame (render interpolation breaks at > 60 FPS).
+// interpolation window. Regression test for D5 (was XFAIL until LO4): it was never
+// reset, so after the first step every frame looked like a step frame.
+// The step count must also be per call: the clamp test above relies on it.
 TEST(steps_this_frame_resets_when_no_step_runs) {
     setUp();
     physicsStep(P, STEP);         // one fixed step runs
@@ -134,8 +134,12 @@ TEST(steps_this_frame_resets_when_no_step_runs) {
 }
 
 // --- FR-6: repeated world creation/destruction (every restart does this) ---------
+// Soak test: with 0 failures in n independent cycles, the "rule of three" gives a
+// 95% upper confidence bound of 3/n on the per-restart failure probability
+// (n = 300 -> p_fail <= 1%, the LO4 target).
+#define RESTART_CYCLES 300
 TEST(fr6_physics_survives_repeated_restarts) {
-    for (int i = 0; i < 25; ++i) {
+    for (int i = 0; i < RESTART_CYCLES; ++i) {
         setUp();
         CHECK(P != NULL);
         addCigarette((Vector3){0, 0, -1}, (u64)i);
@@ -154,8 +158,9 @@ int main(void) {
     RUN(dropped_sphere_comes_to_rest_on_floor);
     RUN(fr10_large_frame_spike_is_clamped);
     RUN(fr10_spikes_do_not_tunnel_through_floor);
-    RUN_XFAIL(steps_this_frame_resets_when_no_step_runs,
-              "stepsThisFrame never reset; interpolation breaks above 60 FPS");
+    RUN(steps_this_frame_resets_when_no_step_runs);
     RUN(fr6_physics_survives_repeated_restarts);
+    printf("   FR-6 soak: %d restart cycles -> p_fail <= %.2f%% (95%%, rule of three) if 0 failed\n",
+           RESTART_CYCLES, 300.0 / RESTART_CYCLES);
     return TEST_SUMMARY();
 }

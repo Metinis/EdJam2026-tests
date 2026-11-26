@@ -34,7 +34,7 @@ robustness), measurable quality attributes, and qualitative requirements.
 
 | ID | Level | Requirement | Source |
 |---|---|---|---|
-| **FR-1** | Unit | Damage reduces HP and clamps at 0; healing adds HP, caps at `maxHealth`, and does nothing to a dead actor (HP ≤ 0). Damage restarts the hurt-flash timer, which decays to 0. | `character/health.c:9-44` |
+| **FR-1** | Unit | Damage reduces HP and clamps at 0; healing adds HP, caps at `maxHealth`, and does nothing to a dead actor (HP ≤ 0). Damage ≤ 0 is invalid input and is ignored (decision made in LO4 after test FR-1/D2). Damage restarts the hurt-flash timer, which decays to 0. | `character/health.c:9-44` |
 | **FR-2** | Unit | Pistol starts with 13 rounds and 13 spare magazines. A shot needs ammo > 0 and cooldown ≤ 0 and costs one round; shots are ≥ 0.2 s apart. Reload is allowed only if `magCount > 0 && ammo < capacity`, and triggers automatically at 0 ammo. | `weapons/pistol.c:16-19, 82-91` |
 | **FR-3** | Unit | Withdrawal stage is chosen by the fraction of the 30 s timer left: > 0.6 Calm, > 0.35 Craving, > 0.15 Tweaking, otherwise Hallucinating. | `player/withdrawal.c:22-24, 128-133` |
 | **FR-4** | Integration | Picking up a cigarette adds 1 to the count, removes the pickup, resets the timer to 30 s, starts the smoking animation and heals 20 HP. | `player/collector.c:16, 76-82` |
@@ -163,19 +163,19 @@ needed).
 | Requirement | Test | Status |
 |---|---|---|
 | FR-1 | `tests/test_health.c`: 10 tests (EP/BVA on damage and heal, hurt-timer decay through `ecs_progress`) | Pass |
-| FR-1 (spec question) | `negative_damage_never_exceeds_max` | **XFAIL**: negative damage heals past `maxHealth` |
+| FR-1 (spec question) | `negative_damage_never_exceeds_max` | Pass (D2 fixed in LO4: damage <= 0 ignored) |
 | FR-9 | `tests/test_arena.c`: 8 tests (boundaries around the 4 KB region, region chaining, exact-fit reuse, 500 randomised sizes with a fixed seed, free/reuse, zero size) | Pass |
-| FR-9 (alignment) | `allocations_are_pointer_aligned` | **XFAIL**: `arena_alloc` does not align |
+| FR-9 (alignment) | `allocations_are_pointer_aligned` | Pass (D1 fixed in LO4) |
 | FR-2, QA-4 | `tests/test_pistol.c`: 11-rule decision table, ammo conservation, fire rate at 30/60/144/240 FPS | Pass |
 | FR-3 | `tests/test_withdrawal.c`: BVA at each threshold ± ε, monotonicity sweep | Pass |
 | FR-5 | `tests/test_game_outcome.c`: outcome decision table | Pass |
-| FR-5 (defect) | `win_is_not_overturned_by_later_death` | **XFAIL**: outcome not latched; death checked first |
+| FR-5 (defect) | `win_is_not_overturned_by_later_death` | Pass (D3 fixed in LO4: outcome latched) |
 | FR-8 | `tests/test_map_layout.c`: counts, finite positions, no overlapping pickups | Pass |
 | FR-4, FR-5 (timer) | `tests/test_collector.c`: EP on timer-active, BVA on expiry, pickup effects | Pass |
 | FR-4 (reach) | `tests/test_physics.c` (integration, Jolt): reach boundary, `userData` mapping, self-ignore | Pass |
 | FR-7 | `tests/test_enemy_fsm.c`: 6/6 transitions, self-loops, guard boundaries, full sequence | Pass |
 | FR-10, FR-6 (physics) | `tests/test_physics.c`: dt clamp, spikes without tunnelling, 25 create/destroy cycles | Pass |
-| FR-10 (defect) | `steps_this_frame_resets_when_no_step_runs` | **XFAIL**: step counter never reset |
+| FR-10 (defect) | `steps_this_frame_resets_when_no_step_runs` | Pass (D5 fixed in LO4) |
 | FR-5/6 (system), QA-1, QA-4 (system) | Manual checklist in [LO3-results.md](LO3-results.md) §4 | Pending |
 | QA-2, QA-3, QR-* | Planned; see [LO2-test-plan.md](LO2-test-plan.md) | — |
 

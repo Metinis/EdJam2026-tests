@@ -90,8 +90,15 @@ MUTANTS = [
     ("A1", ARENA, "arena", "arena->end->capacity - arena->end->length < size_bytes", "arena->end->capacity - arena->end->length <= size_bytes", "exact fit opens new region (ROR)"),
     ("A2", ARENA, "arena", "    arena->end->length += size_bytes;\n", "", "allocations overlap (SDL)"),
     ("A3", ARENA, "arena", "            prev->next = arena->end;\n", "", "new region not linked (SDL)"),
-    ("A4", ARENA, "arena", "        arena->end = region_create(MAX(INIT_REGION_CAPACITY, size_bytes));\n        if (prev)", "        arena->end = region_create(INIT_REGION_CAPACITY);\n        if (prev)", "oversized alloc gets a 4 KB region"),
+    ("A4", ARENA, "arena", "        arena->end = region_create(MAX(INIT_REGION_CAPACITY, size_bytes));\n        if (!arena->end) {\n            arena->end = prev;", "        arena->end = region_create(INIT_REGION_CAPACITY);\n        if (!arena->end) {\n            arena->end = prev;", "oversized alloc gets a 4 KB region"),
     ("A5", ARENA, "arena", "    arena->begin = NULL;\n    arena->end = NULL;\n}", "}", "free leaves dangling pointers (SDL)"),
+    ("A6", ARENA, "arena", "    if (!region) {\n        return NULL;\n    }\n", "", "malloc failure unchecked (SDL)"),
+    # Regression mutants: each re-introduces a defect fixed in LO4, to show its
+    # new regression test would catch the defect coming back.
+    ("R1", ARENA, "arena", "    size_bytes = (size_bytes + ARENA_ALIGN - 1) & ~(usize)(ARENA_ALIGN - 1);\n", "", "re-introduce D1 (no alignment)"),
+    ("R2", HEALTH, "health", "if (!hc || !(damage > 0.0f)) {", "if (!hc) {", "re-introduce D2 (negative damage)"),
+    ("R3", OUTCOME, "game_outcome", "prev != OUTCOME_NONE ? prev : gameOutcome(health, collector)", "gameOutcome(health, collector)", "re-introduce D3 (no latch)"),
+    ("R4", OUTCOME, "game_outcome", "prev != OUTCOME_NONE ? prev :", "prev == OUTCOME_WIN ? prev :", "latch only wins (partial D3)"),
 ]
 
 

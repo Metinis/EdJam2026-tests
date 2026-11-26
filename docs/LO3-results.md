@@ -83,11 +83,11 @@ run from the repo root:
 
 | ID | Defect | Found by | Level | Status |
 |---|---|---|---|---|
-| D1 | `arena_alloc` returns misaligned pointers after odd-sized allocations (UB for any type larger than a byte) | Unit, property/BVA | Unit | Open (XFAIL) |
-| D2 | `healthDamage` with negative damage heals past `maxHealth` | Unit, EP (invalid partition) | Unit | Open: spec question (XFAIL) |
-| D3 | The game outcome is re-evaluated every frame and death is checked first, so a win can turn into "YOU DIED" | Inspection (LO1), then unit scenario, then system test S3 | Unit + system | Open (XFAIL); **confirmed in play (S3)** |
+| D1 | `arena_alloc` returns misaligned pointers after odd-sized allocations (UB for any type larger than a byte) | Unit, property/BVA | Unit | Open at LO3 (XFAIL). **Fixed in LO4** |
+| D2 | `healthDamage` with negative damage heals past `maxHealth` | Unit, EP (invalid partition) | Unit | Open at LO3 (spec question). **Fixed in LO4**: damage <= 0 ignored |
+| D3 | The game outcome is re-evaluated every frame and death is checked first, so a win can turn into "YOU DIED" | Inspection (LO1), then unit scenario, then system test S3 | Unit + system | Confirmed in play (S3). **Fixed in LO4** (outcome latched) |
 | D4 | The profiler section tables missed `PASS_VIEWMODEL`, so the F2 report passed `NULL` to `%s` | Instrumentation smoke run | System | **Fixed** (LO2) |
-| D5 | `physicsGetStepsThisFrame` is never reset, so after the first step every frame looks like a step frame. The render interpolation in `updatePhysicsECS` collapses above 60 FPS (likely visible as jitter on the 240 Hz test machine) | Integration test with Jolt | Integration | Open (XFAIL); 1-line fix proposed |
+| D5 | `physicsGetStepsThisFrame` is never reset, so after the first step every frame looks like a step frame. The render interpolation in `updatePhysicsECS` collapses above 60 FPS (likely visible as jitter on the 240 Hz test machine) | Integration test with Jolt | Integration | Open at LO3 (XFAIL). **Fixed in LO4** |
 | — | Test gap: an exact-fit allocation could open a new region unnoticed | Mutation (A1 survived) | — | **Test added**; A1 now killed |
 
 **Yield by technique:**

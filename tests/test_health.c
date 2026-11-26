@@ -39,11 +39,19 @@ TEST(damage_on_entity_without_health_is_noop) {
     healthDamage(W, e, 25); // must not crash
     CHECK(!ecs_has(W, e, HealthComp));
 }
-// Open specification question: is negative damage legal? Today it heals past max.
+// Regression test for D2 (was XFAIL until LO4). Spec decision: damage <= 0 is
+// invalid input and is ignored, so it can neither heal nor flash.
 TEST(negative_damage_never_exceeds_max) {
     ecs_entity_t e = mkActor(100, 100);
     healthDamage(W, e, -50);
     CHECK(hc(e)->health <= hc(e)->maxHealth);
+}
+TEST(non_positive_damage_is_ignored) {
+    ecs_entity_t e = mkActor(60, 100);
+    healthDamage(W, e, 0);
+    healthDamage(W, e, -5);
+    CHECK_NEAR(hc(e)->health, 60, 1e-6);
+    CHECK_NEAR(hc(e)->hurtTimer, 0, 1e-6); // no hurt flash either
 }
 
 // --- healthHeal --------------------------------------------------------------
@@ -89,7 +97,8 @@ int main(void) {
     RUN(damage_overkill_clamps_at_zero);
     RUN(damage_starts_hurt_timer);
     RUN(damage_on_entity_without_health_is_noop);
-    RUN_XFAIL(negative_damage_never_exceeds_max, "negative damage heals past maxHealth");
+    RUN(negative_damage_never_exceeds_max);
+    RUN(non_positive_damage_is_ignored);
     RUN(heal_partial_increases_hp);
     RUN(heal_caps_at_max);
     RUN(heal_at_max_stays_at_max);

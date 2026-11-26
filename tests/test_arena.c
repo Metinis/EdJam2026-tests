@@ -110,13 +110,15 @@ TEST(zero_size_alloc_is_safe) {
     arena_free(&a);
 }
 
-// Known defect: arena_alloc does no alignment, so after an odd-sized alloc the
-// next pointer is misaligned for any type larger than a byte (UB in C).
+// Regression test for D1 (was XFAIL until LO4): after odd-sized allocations every
+// pointer must still be aligned for any type, in every region.
 TEST(allocations_are_pointer_aligned) {
     Arena a = arena_create();
-    arena_alloc(&a, 1);
-    void* p = arena_alloc(&a, sizeof(double));
-    CHECK((uintptr_t)p % _Alignof(max_align_t) == 0);
+    usize sizes[] = {1, 3, 7, 13, 4095, 1, 5000, 2};
+    for (size_t i = 0; i < sizeof sizes / sizeof *sizes; ++i) {
+        void* p = arena_alloc(&a, sizes[i]);
+        CHECK((uintptr_t)p % _Alignof(max_align_t) == 0);
+    }
     arena_free(&a);
 }
 
@@ -130,6 +132,6 @@ int main(void) {
     RUN(exact_fit_reuses_current_region);
     RUN(free_resets_arena_and_allows_reuse);
     RUN(zero_size_alloc_is_safe);
-    RUN_XFAIL(allocations_are_pointer_aligned, "arena_alloc does not align");
+    RUN(allocations_are_pointer_aligned);
     return TEST_SUMMARY();
 }

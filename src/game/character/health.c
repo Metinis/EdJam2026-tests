@@ -8,7 +8,9 @@ ECS_COMPONENT_DECLARE(HealthComp);
 
 void healthDamage(ecs_world_t* world, ecs_entity_t e, f32 damage) {
     HealthComp* hc = ecs_get_mut(world, e, HealthComp);
-    if (!hc) {
+    // Damage must be positive (FR-1); anything else is ignored, so it can never
+    // heal past maxHealth (D2) or flash the hurt overlay.
+    if (!hc || !(damage > 0.0f)) {
         return;
     }
     hc->health = fmaxf(hc->health - damage, 0.0f);

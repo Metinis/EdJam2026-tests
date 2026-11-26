@@ -12,3 +12,9 @@ typedef enum GameOutcome {
 } GameOutcome;
 
 GameOutcome gameOutcome(const HealthComp* health, const CollectorComp* collector);
+
+// Latched decision used by the game loop: once a round has a result it can no
+// longer change (FR-5, fixes D3 where a hit after the 13th pickup turned a win
+// into a death). A restart resets `prev` to OUTCOME_NONE.
+GameOutcome gameOutcomeLatch(GameOutcome prev, const HealthComp* health,
+                             const CollectorComp* collector);

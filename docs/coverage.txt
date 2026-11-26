@@ -1,7 +1,7 @@
 File 'src/memory/arena.c'
-Lines executed:100.00% of 35
-Branches executed:100.00% of 14
-Taken at least once:85.71% of 14
+Lines executed:90.70% of 43
+Branches executed:100.00% of 20
+Taken at least once:75.00% of 20
 Calls executed:66.67% of 3
 File 'src/game/player/collector_logic.c'
 Lines executed:100.00% of 12
@@ -14,14 +14,14 @@ Branches executed:100.00% of 20
 Taken at least once:95.00% of 20
 No calls
 File 'src/game/core/outcome.c'
-Lines executed:100.00% of 6
-Branches executed:100.00% of 8
-Taken at least once:100.00% of 8
-No calls
+Lines executed:100.00% of 8
+Branches executed:100.00% of 10
+Taken at least once:100.00% of 10
+Calls executed:100.00% of 1
 File 'src/game/character/health.c'
 Lines executed:45.71% of 35
-Branches executed:66.67% of 12
-Taken at least once:58.33% of 12
+Branches executed:71.43% of 14
+Taken at least once:64.29% of 14
 Calls executed:20.00% of 15
 File 'src/game/core/map_spawns.c'
 Lines executed:100.00% of 9

@@ -370,7 +370,8 @@ void gameRun(Game* game) {
     const HealthComp* health = ecs_get(world, game->playerEntity, HealthComp);
     const CollectorComp* collector = ecs_get(world, game->playerEntity, CollectorComp);
     const char* endText = NULL;
-    switch (gameOutcome(health, collector)) {
+    game->outcome = gameOutcomeLatch(game->outcome, health, collector);
+    switch (game->outcome) {
     case OUTCOME_DEATH:
         endText = DEATH_TEXT;
         break;

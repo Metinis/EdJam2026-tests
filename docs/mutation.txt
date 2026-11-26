@@ -42,13 +42,18 @@ A2   KILLED    src/memory/arena.c: allocations overlap (SDL)
 A3   KILLED    src/memory/arena.c: new region not linked (SDL)
 A4   KILLED    src/memory/arena.c: oversized alloc gets a 4 KB region
 A5   KILLED    src/memory/arena.c: free leaves dangling pointers (SDL)
+A6   SURVIVED  src/memory/arena.c: malloc failure unchecked (SDL)
+R1   KILLED    src/memory/arena.c: re-introduce D1 (no alignment)
+R2   KILLED    src/game/character/health.c: re-introduce D2 (negative damage)
+R3   KILLED    src/game/core/outcome.c: re-introduce D3 (no latch)
+R4   KILLED    src/game/core/outcome.c: latch only wins (partial D3)
 
 file                                     killed/valid  score
 src/game/weapons/pistol_logic.c           10/11         90.9%
 src/game/player/withdrawal_stage.c         4/4         100.0%
-src/game/core/outcome.c                    4/4         100.0%
+src/game/core/outcome.c                    6/6         100.0%
 src/game/player/collector_logic.c          5/5         100.0%
 src/game/enemy/enemy_fsm.c                 8/8         100.0%
-src/game/character/health.c                5/5         100.0%
-src/memory/arena.c                         5/5         100.0%
-TOTAL                                     41/42         97.6%
+src/game/character/health.c                6/6         100.0%
+src/memory/arena.c                         6/7          85.7%
+TOTAL                                     45/47         95.7%

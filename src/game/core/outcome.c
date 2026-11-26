@@ -9,3 +9,8 @@ GameOutcome gameOutcome(const HealthComp* health, const CollectorComp* collector
     }
     return OUTCOME_NONE;
 }
+
+GameOutcome gameOutcomeLatch(GameOutcome prev, const HealthComp* health,
+                             const CollectorComp* collector) {
+    return prev != OUTCOME_NONE ? prev : gameOutcome(health, collector);
+}

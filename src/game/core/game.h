@@ -6,6 +6,7 @@
 #include "flecs.h"
 #include "raylib.h"
 #include "core/debug_ui.h"
+#include "core/outcome.h"
 #include "core/physics.h"
 #include "rlights.h"
 
@@ -55,6 +56,7 @@ typedef struct Game {
 
     f32 introTimer;
     f32 endTimer;
+    GameOutcome outcome; // latched once decided; reset by restart
 } Game;
 
 void gameInit(Game* game);

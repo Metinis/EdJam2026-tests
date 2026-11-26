@@ -316,6 +316,7 @@ void physicsDestroy(Physics* p) {
 }
 
 void physicsStep(Physics* p, f32 dt) {
+    p->stepsThisFrame = 0; // per-call count: interpolation relies on it (D5)
     if (dt > PHYS_MAX_FRAME_DT) {
         dt = PHYS_MAX_FRAME_DT; // don't try to catch up after a long hitch
     }
