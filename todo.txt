@@ -1,0 +1,8 @@
+Move camera
+Load glb map (try gm construct)
+we need collisions
+physics - use existing/3rd party
+gravity
+movement
+interaction 
+

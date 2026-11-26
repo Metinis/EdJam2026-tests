@@ -1,0 +1,21 @@
+
+{
+    "configurations": [
+        {
+            "name": "MSYS2 UCRT64",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/include/raylib/src",
+                "${workspaceFolder}/include/flecs/include",
+                "${workspaceFolder}/src"
+            ],
+            "defines": [
+                "PLATFORM_DESKTOP"
+            ],
+            "compilerPath": "C:/msys64/ucrt64/bin/clang.exe",
+            "cStandard": "c23",
+            "intelliSenseMode": "windows-gcc-x64"
+        }
+    ],
+    "version": 4
+}
