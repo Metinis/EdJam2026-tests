@@ -25,9 +25,11 @@ run from the repo root:
 | **Integration testing with the real engine** | Pickups and hits rely on Jolt raycasts and stepping, which mocks can't show | FR-4 reach, FR-10 spikes, FR-6 repeated create/destroy | Yes | **Done**, and found a defect (D5) |
 | **Timing tests with injected dt** | Frame-rate independence can't be checked by playing | QA-4 at 30/60/144/240 FPS | Yes | Done |
 | **Mutation analysis** (fault-based) | Coverage shows code ran; mutants show whether tests would *notice* a fault | All 8 unit-tested files | No: added as an adequacy criterion | Done |
+| **Systematic mutation (ROR)** *(LO4)* | Removes the bias of hand-picked operators: every relational operator is replaced by each alternative | 7 unit-tested files, 120 mutants | No: added in LO4 (gap G8) | Done: 90.1% excluding equivalent mutants |
+| **Fault injection** *(LO4)* | `malloc` failure can't be produced on demand otherwise | FR-9 OOM paths via `-Wl,--wrap=malloc` | No: added in LO4 (gap G6) | Done |
 | **Manual system tests** | The whole loop (input → ECS → render → restart) has no automated oracle | FR-5, FR-6, QA-4 | Yes | Checklist §4 |
-| **Performance measurement** | QA-1 is a statistical property of frame times | QA-1 | Yes | Instrumented; 1 smoke run (LO2). Repeated runs: §4 |
-| Exploratory playtesting | QR-1/2 usability | QR-* | Yes | **Not done** (time). See §5 |
+| **Performance measurement** | QA-1 is a statistical property of frame times | QA-1 | Yes | Instrumented; 3 runs (S6), then 10 runs in LO4 (S6b): §4 |
+| **Exploratory playtesting** | QR-1/2 usability | QR-* | Yes | Done in LO4 with 2 players: think-aloud and questionnaire ([playtest-protocol.md](playtest-protocol.md)) |
 
 **Differences from the plan:**
 - FR-4 and FR-7 moved down a level. Each got a pure seam (`collector_logic.c`,
@@ -89,6 +91,13 @@ run from the repo root:
 | D4 | The profiler section tables missed `PASS_VIEWMODEL`, so the F2 report passed `NULL` to `%s` | Instrumentation smoke run | System | **Fixed** (LO2) |
 | D5 | `physicsGetStepsThisFrame` is never reset, so after the first step every frame looks like a step frame. The render interpolation in `updatePhysicsECS` collapses above 60 FPS (likely visible as jitter on the 240 Hz test machine) | Integration test with Jolt | Integration | Open at LO3 (XFAIL). **Fixed in LO4** |
 | — | Test gap: an exact-fit allocation could open a new region unnoticed | Mutation (A1 survived) | — | **Test added**; A1 now killed |
+| D6 | Frame time exceeds the 16.7 ms budget when many enemies are aggroed in the open area. Over-budget frames spend 15.5 ms in the **shadow pass** (1.9 ms in normal frames), 4.0 ms in the world pass (0.7 ms normally) and 2.2 ms on CPU/unprofiled work (0.9 ms normally). The cost of the animated enemies is dominated by rendering them into the shadow map. **Cause found by code review (LO5 R1):** each enemy is CPU-skinned once per shadow cascade (4) plus once for the world | 10 performance runs (S6b) plus both playtesters; cause by inspection | System | **Open.** QA-1 not met; fix proposed (LO4 §4, LO5 R1) |
+| D7 | Mesh colliders don't match the visible geometry on some edges | Playtest (both players) | System | Open, minor. Not reproduced with exact locations |
+| U1 | Players didn't notice that a pickup also heals them | Playtest | System (usability) | Open: needs a heal cue |
+| U2 | Players tapped the pistol and didn't discover that holding fires automatically | Playtest | System (usability) | Open: needs a hint |
+| U3 | Bunny-hopping (an intended movement feature) was discovered late | Playtest | System (usability) | Open: design decision |
+| U4 | Low-timer warning often missed (Q4 median 2.5) | Playtest questionnaire | System (usability) | **QR-2 fails**; open |
+| U5 | Damage feedback only moderately noticed (Q3 median 3.5) | Playtest questionnaire | System (usability) | **QR-2 fails**; open |
 
 **Yield by technique:**
 
@@ -116,6 +125,8 @@ Run `make MSYSTEM=UCRT64 && bin/game`. Debug keys: **H** spawns a cigarette wher
 | S4 | FR-5 | Watch the timer bar during the intro title and while the smoking animation plays | Bar does not move | Timer bar did not move during the intro or while smoking | Pass |
 | S5 | QA-4 | Hold fire on a full magazine and time it | 13 shots in about 2.6 s, then auto-reload | Fire rate and auto-reload as expected | Pass |
 | S6 | QA-1 | `FRAME_LOG=perf/runN.csv bin/game`, the same 60 s route, 3 times; summarise with `python tools/frame_stats.py perf/run*.csv` | Mean ≤ 16.7 ms and p95 ≤ 16.7 ms in every run | 3 runs (75 s, 38 s, 104 s; 44,530 frames after a 5 s skip). Mean 4.99 ms (95% CI ± 0.93), p95 8.00 ms (95% CI ± 1.62); worst run p95 8.67 ms, max frame 26.4 ms (1 frame over budget, 0.01%) | Pass (on the 240 Hz dev machine) |
+| S3 re-test *(LO4)* | FR-5 | As in S3, after the D3 fix | Stays "YOU WIN" | Stayed "YOU WIN" while enemies kept attacking | **Pass: D3 fixed at system level** |
+| S6b *(LO4)* | QA-1 | As in S6, 10 runs (`perf/route_1..10.csv`); `frame_stats.py perf/route_*.csv --target-ci 0.5 --spikes 6` | Mean ≤ 16.7 ms and p95 ≤ 16.7 ms in every run | 10 runs, 63–123 s each. Mean 5.44 ms (95% CI ± 0.68), p95 12.00 ms (95% CI ± 3.95). **Run 3 p95 21.07 ms and run 7 p95 20.73 ms (11.9% of frames over budget)**, both in runs where many enemies were aggroed in the open area. Other runs had p95 4.4–14.0 ms | **Fail (D6)** |
 
 ## 5. Evaluation of the results (3.4)
 
@@ -152,8 +163,8 @@ Run `make MSYSTEM=UCRT64 && bin/game`. Debug keys: **H** spawns a cigarette wher
     - Gameplay cost about 0.8 ms per frame more than the idle smoke run (4.99 vs 4.18 ms mean). The single 26.4 ms spike in run 2 was not investigated.
     - The results say nothing about the modest hardware or browser (web build) that the web-player stakeholder uses.
   - The system level is manual and small (§4).
-  - QA-1 still has only one smoke run, with no repeated-run statistics yet; that is LO4.
-  - Usability (QR-*) was not tested.
+  - QA-1 had only 3 runs at this point. **Update (LO4):** the 10-run repeat (S6b) overturned the 3-run "pass". With many aggroed enemies, p95 reaches about 21 ms (D6). The first three runs simply hadn't covered that load.
+  - Usability (QR-*) was not tested at LO3. **Update (LO4):** a 2-player playtest supports QR-1 but fails QR-2 (U4, U5); see [playtest-protocol.md](playtest-protocol.md).
   - The mutation operators were written by hand. That makes them cheap, but the operator
     set reflects my own expectation of likely faults.
   - D5's player-visible effect (jitter at high refresh rates) is inferred from the code

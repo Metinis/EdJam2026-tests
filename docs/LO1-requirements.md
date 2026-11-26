@@ -176,8 +176,14 @@ needed).
 | FR-7 | `tests/test_enemy_fsm.c`: 6/6 transitions, self-loops, guard boundaries, full sequence | Pass |
 | FR-10, FR-6 (physics) | `tests/test_physics.c`: dt clamp, spikes without tunnelling, 25 create/destroy cycles | Pass |
 | FR-10 (defect) | `steps_this_frame_resets_when_no_step_runs` | Pass (D5 fixed in LO4) |
-| FR-5/6 (system), QA-1, QA-4 (system) | Manual checklist in [LO3-results.md](LO3-results.md) §4 | Pending |
-| QA-2, QA-3, QR-* | Planned; see [LO2-test-plan.md](LO2-test-plan.md) | — |
+| FR-9 (out of memory) | `tests/test_arena_oom.c`: `malloc` fault injection (`-Wl,--wrap=malloc`), 3 tests | Pass (added in LO4, gap G6) |
+| FR-5 (enemy gating) | `ai_active_only_while_playing_and_enabled` in `tests/test_enemy_fsm.c` | Pass (added in LO4, gap G3) |
+| FR-4, FR-6 (physics API) | `tests/test_physics.c`: removed pickup not hittable, teleport on restart, interpolation alpha | Pass (added in LO4 after llvm-cov) |
+| FR-5/6 (system), QA-4 (system) | Manual checklist S1–S5 in [LO3-results.md](LO3-results.md) §4 | Pass (S3 failed at LO3 because of D3; passes after the LO4 fix) |
+| QA-1 | S6 (3 runs) and S6b (10 runs) with `FRAME_LOG` + `tools/frame_stats.py` | **Fail** on the dev PC under heavy enemy load (worst p95 21.07 ms, D6) |
+| QA-2 | Web build size | Pass (23.0 MB) |
+| QR-1, QR-2 | [playtest-protocol.md](playtest-protocol.md), 2 participants | QR-1 pass (indicative); **QR-2 fail** (low-timer and damage cues) |
+| QA-3 | Planned; see [LO2-test-plan.md](LO2-test-plan.md) | — |
 
 `RUN_XFAIL` in `tests/test.h` reports a known defect without failing the suite. If the
 defect is later fixed, the test reports XPASS and fails, which forces this table to be

@@ -1,0 +1,53 @@
+# CI pipeline (LO5, docs/LO5-review-ci.md §2-§4)
+# Stages: build + unit tests -> sanitizers (ASan/UBSan) -> mutation gate.
+# Each stage is a separate job, so a failing run shows which quality check broke.
+# Not automated here: performance (needs a GPU and fixed hardware), playtests
+# (human oracle) and the Jolt integration tests (heavy CMake build, run locally).
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CC: clang          # clang 18 on ubuntu-24.04 accepts -std=c23 (gcc 13 does not)
+  PYTHON: python3
+
+jobs:
+  unit:
+    name: build + unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch only the submodules the tests need (headers + flecs source)
+        run: git submodule update --init --depth 1 include/flecs include/raylib
+      - name: Unit tests
+        run: make test
+
+  sanitizers:
+    name: ASan + UBSan
+    needs: unit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 include/flecs include/raylib
+      - name: Unit tests under AddressSanitizer + UndefinedBehaviorSanitizer
+        run: make test-san
+
+  mutation:
+    name: mutation gate (>= 90%)
+    needs: unit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 include/flecs include/raylib
+      - name: Hand-seeded mutation analysis with a score gate
+        run: make mutation MUTATION_GATE=90
+      - name: Keep the mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: bin/mutation.txt
+          if-no-files-found: ignore

@@ -88,6 +88,16 @@ TEST(lose_sight_boundary) {
     CHECK_EQ_INT(enemyNextState(ENEMY_CHASE, senses(false, 20, 0, ENEMY_LOSE_SIGHT_TIME + e, 0)),
                  ENEMY_IDLE);
 }
+// Added after systematic ROR mutation (LO4 G8): the boundary tests only probed
+// values at/just below the guards, so "<" -> "!=" survived. Values far above the
+// guard must also be rejected.
+TEST(player_far_above_is_not_attacked) {
+    CHECK_EQ_INT(enemyNextState(ENEMY_CHASE, senses(true, 1.0f, 5.0f, 0, false)), ENEMY_CHASE);
+}
+TEST(hit_misses_when_far_out_of_reach) {
+    CHECK(!enemyAttackLands(6.0f, 0));
+    CHECK(!enemyAttackLands(1.0f, 3.0f));
+}
 TEST(in_range_wins_over_lost_sight) {
     // Guard priority: an enemy next to the player attacks even if the sight
     // sample is stale.
@@ -101,6 +111,14 @@ TEST(hit_reach_boundary) {
     // The player may step back after the swing starts but still be hit: the hit
     // reach is deliberately larger than the range that starts an attack.
     CHECK(enemyAttackLands(ENEMY_ATTACK_RANGE + 0.3f, 0));
+}
+
+// --- AI gating (FR-5, LO4 gap G3): decision table over 2 conditions -----------
+TEST(ai_active_only_while_playing_and_enabled) {
+    CHECK(enemyAIActive(true, false));   // playing, AI on
+    CHECK(!enemyAIActive(false, false)); // intro or end screen
+    CHECK(!enemyAIActive(true, true));   // debug AI off
+    CHECK(!enemyAIActive(false, true));
 }
 
 // --- one full scenario (sequence) --------------------------------------------------
@@ -134,8 +152,11 @@ int main(void) {
     RUN(attack_range_boundary);
     RUN(attack_height_boundary);
     RUN(lose_sight_boundary);
+    RUN(player_far_above_is_not_attacked);
+    RUN(hit_misses_when_far_out_of_reach);
     RUN(in_range_wins_over_lost_sight);
     RUN(hit_reach_boundary);
+    RUN(ai_active_only_while_playing_and_enabled);
     RUN(full_encounter_sequence);
     printf("   transition coverage: %d/6 transitions\n", transitionsCovered);
     return TEST_SUMMARY();

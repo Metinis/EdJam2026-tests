@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Hand-seeded mutation analysis for the unit-tested code (LO3/LO4 adequacy).
+"""Mutation analysis for the unit-tested code (LO3/LO4 adequacy).
+
+Two mutant sets:
+  default   the hand-seeded MUTANTS table below (typical faults per rule)
+  --auto    systematic relational-operator replacement (ROR): every <, <=, >, >=,
+            ==, != in the unit-tested files is replaced by each of the other five
+            (LO4 gap G8: removes the "hand-picked operators" bias)
 
 Each mutant is one small fault (relational flip, deleted statement, wrong
 constant, ...) in one source file. For every mutant the script copies that file
@@ -10,10 +16,11 @@ mutated copy and runs it. The repository itself is never modified.
   SURVIVED  all tests still passed (fault NOT detected)
   INVALID   the mutant did not compile (excluded from the score)
 
-Run via `make mutation` (needs `make test` first for bin/tests/flecs.o).
-Writes a report to bin/mutation.txt.
+Run via `make mutation` / `make mutation-auto` (needs `make test` first for
+bin/tests/flecs.o). Writes bin/mutation.txt or bin/mutation-auto.txt.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,7 +45,10 @@ TESTS = {
     "game_outcome": ("tests/test_game_outcome.c", ["src/game/core/outcome.c"], False),
     "collector": ("tests/test_collector.c", ["src/game/player/collector_logic.c"], False),
     "enemy_fsm": ("tests/test_enemy_fsm.c", ["src/game/enemy/enemy_fsm.c"], False),
+    "arena_oom": ("tests/test_arena_oom.c", ["src/memory/arena.c"], False),
 }
+# extra link flags per test (fault injection)
+TEST_LDFLAGS = {"arena_oom": ["-Wl,--wrap=malloc"]}
 
 PISTOL = "src/game/weapons/pistol_logic.c"
 STAGE = "src/game/player/withdrawal_stage.c"
@@ -47,6 +57,13 @@ COLLECT = "src/game/player/collector_logic.c"
 FSM = "src/game/enemy/enemy_fsm.c"
 HEALTH = "src/game/character/health.c"
 ARENA = "src/memory/arena.c"
+
+# every suite that exercises a file runs against its mutants (killed if any fails)
+FILE_TESTS = {
+    PISTOL: ["pistol"], STAGE: ["withdrawal"], OUTCOME: ["game_outcome"],
+    COLLECT: ["collector"], FSM: ["enemy_fsm"], HEALTH: ["health"],
+    ARENA: ["arena", "arena_oom"],
+}
 
 # (id, file, test, original text, mutated text, description)
 MUTANTS = [
@@ -114,7 +131,7 @@ def build_and_run(test, override_src=None, override_path=None, workdir=None):
     extra = ["-I" + os.path.dirname(override_src)] if override_src else []
     exe = os.path.join(workdir, f"test_{test}.exe")
     cmd = ([CC] + CFLAGS + extra + [test_file] + srcs + ([FLECS_OBJ] if flecs else [])
-           + LIBS + ["-o", exe])
+           + LIBS + TEST_LDFLAGS.get(test, []) + ["-o", exe])
     if run(cmd).returncode != 0:
         return "INVALID"
     try:
@@ -124,37 +141,84 @@ def build_and_run(test, override_src=None, override_path=None, workdir=None):
     return "KILLED" if r.returncode != 0 else "SURVIVED"
 
 
+def kill_status(path, mutated_src, mid, work):
+    """Compile every suite that covers `path` against the mutated source."""
+    mdir = os.path.join(work, mid)
+    os.makedirs(mdir)
+    mpath = os.path.join(mdir, os.path.basename(path))
+    with open(mpath, "w", newline="") as f:
+        f.write(mutated_src)
+    statuses = [build_and_run(t, override_src=path, override_path=mpath, workdir=mdir)
+                for t in FILE_TESTS[path]]
+    if "KILLED" in statuses:
+        return "KILLED"
+    return "INVALID" if "INVALID" in statuses else "SURVIVED"
+
+
+REL_OPS = ["<", "<=", ">", ">=", "==", "!="]
+# a relational operator that is not part of <<, >>, ->, <=> etc.
+REL_RE = re.compile(r"(?<![<>=!\-])(<=|>=|==|!=|<|>)(?![<>=])")
+
+
+def auto_mutants():
+    """Yield (id, path, description, mutated_source) for every ROR mutant."""
+    for path in FILE_TESTS:
+        src = open(os.path.join(ROOT, path), newline="").read()
+        lines = src.split("\n")
+        for ln, line in enumerate(lines, 1):
+            code = line.split("//")[0]
+            if code.lstrip().startswith("#"):
+                continue  # includes / macros
+            for m in REL_RE.finditer(code):
+                for alt in REL_OPS:
+                    if alt == m.group(1):
+                        continue
+                    new_line = line[:m.start()] + alt + line[m.end():]
+                    mutated = "\n".join(lines[:ln - 1] + [new_line] + lines[ln:])
+                    desc = f"L{ln}: {m.group(1)} -> {alt}   | {line.strip()[:60]}"
+                    yield (f"{os.path.basename(path)}:{ln}:{m.start()}:{alt}", path, desc, mutated)
+
+
+def hand_mutants():
+    for mid, path, _test, old, new, desc in MUTANTS:
+        src = open(os.path.join(ROOT, path), newline="").read()
+        eol = "\r\n" if "\r\n" in src else "\n"
+        o, n = old.replace("\n", eol), new.replace("\n", eol)
+        if src.count(o) != 1:
+            yield mid, path, desc, None
+        else:
+            yield mid, path, desc, src.replace(o, n)
+
+
 def main():
+    auto = "--auto" in sys.argv
+    min_score = None
+    if "--min-score" in sys.argv:
+        min_score = float(sys.argv[sys.argv.index("--min-score") + 1])
     if not os.path.exists(os.path.join(ROOT, FLECS_OBJ)):
         sys.exit("bin/tests/flecs.o missing: run `make test` first")
     work = tempfile.mkdtemp(prefix="mutants-")
+    results = []
     try:
         # Baseline: the unmutated suites must pass, or every mutant looks "killed".
-        for t in sorted({m[2] for m in MUTANTS}):
+        for t in sorted({t for ts in FILE_TESTS.values() for t in ts}):
             if build_and_run(t, workdir=work) != "SURVIVED":
                 sys.exit(f"baseline test '{t}' does not pass; fix it before mutation testing")
 
-        results = []
-        for mid, path, test, old, new, desc in MUTANTS:
-            src = open(os.path.join(ROOT, path), newline="").read()
-            eol = "\r\n" if "\r\n" in src else "\n"
-            o, n = old.replace("\n", eol), new.replace("\n", eol)
-            if src.count(o) != 1:
-                results.append((mid, path, desc, "INVALID (pattern not unique)"))
-                continue
-            mdir = os.path.join(work, mid)
-            os.makedirs(mdir)
-            mpath = os.path.join(mdir, os.path.basename(path))
-            with open(mpath, "w", newline="") as f:
-                f.write(src.replace(o, n))
-            status = build_and_run(test, override_src=path, override_path=mpath, workdir=mdir)
+        for n, (mid, path, desc, mutated) in enumerate(auto_mutants() if auto else hand_mutants()):
+            if mutated is None:
+                status = "INVALID (pattern not unique)"
+            else:
+                status = kill_status(path, mutated, f"m{n}", work)
             results.append((mid, path, desc, status))
-            print(f"{mid:4} {status:9} {path}: {desc}", flush=True)
+            if not auto or status != "KILLED":
+                print(f"{mid:4} {status:9} {path}: {desc}", flush=True)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
     per_file = defaultdict(lambda: [0, 0])
-    lines = ["Mutation analysis (tests/mutation/run_mutants.py)", ""]
+    title = "Systematic ROR mutation (--auto)" if auto else "Hand-seeded mutation analysis"
+    lines = [f"{title} (tests/mutation/run_mutants.py)", ""]
     lines += [f"{mid:4} {status:9} {path}: {desc}" for mid, path, desc, status in results]
     lines += ["", f"{'file':40} killed/valid  score"]
     for _, path, _, status in results:
@@ -170,8 +234,15 @@ def main():
     report = "\n".join(lines) + "\n"
     print("\n" + "\n".join(lines[len(results) + 2:]))
     os.makedirs(os.path.join(ROOT, "bin"), exist_ok=True)
-    with open(os.path.join(ROOT, "bin", "mutation.txt"), "w") as f:
+    out = "mutation-auto.txt" if auto else "mutation.txt"
+    with open(os.path.join(ROOT, "bin", out), "w") as f:
         f.write(report)
+
+    # CI gate (LO5): fail when the raw score drops below --min-score. The raw score
+    # counts equivalent mutants as survivors, so it is a conservative lower bound
+    # on the "excluding equivalent" score that the LO4 target is defined on.
+    if min_score is not None and 100.0 * tk / tv < min_score:
+        sys.exit(f"mutation score {100.0 * tk / tv:.1f}% is below the gate of {min_score:.1f}%")
 
 
 if __name__ == "__main__":

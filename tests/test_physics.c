@@ -133,6 +133,58 @@ TEST(steps_this_frame_resets_when_no_step_runs) {
     tearDown();
 }
 
+// --- Added after integration coverage (LO4 G5) showed these paths unexercised ----
+TEST(fr4_removed_cigarette_is_no_longer_hit) {
+    // removeCigarette -> destroyPhysicsEntity -> physicsRemoveBody: a collected
+    // pickup must not be collectable a second time.
+    setUp();
+    BodyHandle cig = addCigarette((Vector3){0, 0, -1.0f}, 9);
+    CHECK(lookForward(REACH, PHYS_INVALID_BODY).hit);
+    physicsRemoveBody(P, cig);
+    CHECK(!lookForward(REACH, PHYS_INVALID_BODY).hit);
+    tearDown();
+}
+TEST(fr6_teleport_places_body_and_clears_motion) {
+    // mapLayoutSpawn places the player with physicsTeleport + zero velocity.
+    setUp();
+    BodyHandle ball = physicsAddSphere(P, (Vector3){0, 5, 0}, 0.5f);
+    physicsSetVelocity(P, ball, (Vector3){3, 0, 0});
+    CHECK_NEAR(physicsGetVelocity(P, ball).x, 3.0f, 1e-4);
+    physicsTeleport(P, ball, (Vector3){10, 2, -4});
+    physicsSetVelocity(P, ball, (Vector3){0, 0, 0});
+    Vector3 p = physicsGetPosition(P, ball);
+    CHECK_NEAR(p.x, 10, 1e-4);
+    CHECK_NEAR(p.y, 2, 1e-4);
+    CHECK_NEAR(p.z, -4, 1e-4);
+    CHECK_NEAR(physicsGetVelocity(P, ball).x, 0, 1e-4);
+    tearDown();
+}
+TEST(interpolation_alpha_is_fraction_of_a_step) {
+    // physicsGetAlpha feeds render interpolation (see D5): after half a fixed
+    // step of leftover time it must be ~0.5, and always within [0, 1).
+    setUp();
+    physicsStep(P, STEP * 1.5f);
+    CHECK_NEAR(physicsGetAlpha(P), 0.5f, 1e-3);
+    for (int i = 0; i < 50; ++i) {
+        physicsStep(P, 0.0037f * (f32)(i % 7));
+        f32 a = physicsGetAlpha(P);
+        CHECK(a >= 0.0f && a < 1.0f);
+    }
+    tearDown();
+}
+TEST(impulse_changes_velocity_of_dynamic_body) {
+    setUp();
+    PhysBodyDesc d = physicsBodyDescDefault();
+    d.gravityFactor = 0.0f;
+    d.mass = 2.0f;
+    BodyHandle b = physicsAddBody(P, &d);
+    physicsAddImpulse(P, b, (Vector3){4, 0, 0}); // dv = J / m = 2 m/s
+    CHECK_NEAR(physicsGetVelocity(P, b).x, 2.0f, 1e-3);
+    Quaternion q = physicsGetRotation(P, b);
+    CHECK_NEAR(q.w, 1.0f, 1e-4); // spawned unrotated
+    tearDown();
+}
+
 // --- FR-6: repeated world creation/destruction (every restart does this) ---------
 // Soak test: with 0 failures in n independent cycles, the "rule of three" gives a
 // 95% upper confidence bound of 3/n on the per-restart failure probability
@@ -159,6 +211,10 @@ int main(void) {
     RUN(fr10_large_frame_spike_is_clamped);
     RUN(fr10_spikes_do_not_tunnel_through_floor);
     RUN(steps_this_frame_resets_when_no_step_runs);
+    RUN(fr4_removed_cigarette_is_no_longer_hit);
+    RUN(fr6_teleport_places_body_and_clears_motion);
+    RUN(interpolation_alpha_is_fraction_of_a_step);
+    RUN(impulse_changes_velocity_of_dynamic_body);
     RUN(fr6_physics_survives_repeated_restarts);
     printf("   FR-6 soak: %d restart cycles -> p_fail <= %.2f%% (95%%, rule of three) if 0 failed\n",
            RESTART_CYCLES, 300.0 / RESTART_CYCLES);

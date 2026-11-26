@@ -1,17 +1,17 @@
 File 'src/memory/arena.c'
-Lines executed:90.70% of 43
-Branches executed:100.00% of 20
-Taken at least once:75.00% of 20
-Calls executed:66.67% of 3
+Lines executed:96.90% of 129
+Branches executed:100.00% of 40
+Taken at least once:82.50% of 40
+Calls executed:66.67% of 6
 File 'src/game/player/collector_logic.c'
 Lines executed:100.00% of 12
 Branches executed:100.00% of 4
 Taken at least once:100.00% of 4
 No calls
 File 'src/game/enemy/enemy_fsm.c'
-Lines executed:94.12% of 17
-Branches executed:100.00% of 20
-Taken at least once:95.00% of 20
+Lines executed:94.74% of 19
+Branches executed:100.00% of 24
+Taken at least once:95.83% of 24
 No calls
 File 'src/game/core/outcome.c'
 Lines executed:100.00% of 8

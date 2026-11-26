@@ -255,8 +255,9 @@ void enemySystem(ecs_iter_t* it) {
     if (!player.valid) {
         return;
     }
+    bool aiActive = enemyAIActive(gameIsPlaying(&g_Ctx.game), g_Ctx.game.enemyAIOff);
     for (int i = 0; i < it->count; ++i) {
-        if (g_Ctx.game.enemyAIOff) {
+        if (!aiActive) { // intro, end screen or debug AI-off: stand still
             if (enemy[i].state != ENEMY_IDLE) {
                 enterState(&enemy[i], &anim[i], ENEMY_IDLE);
             }

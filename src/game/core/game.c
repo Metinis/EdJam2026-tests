@@ -54,6 +54,8 @@ ECS_COMPONENT_DECLARE(TransformComp);
 
 #define TITLE_FONT_H 0.125f
 
+#define MAX_FRAME_DT 0.1f
+
 #define FOG_OPAQUE_AT 2.5f
 #define FOG_MIN_DENSITY 0.001f
 
@@ -344,7 +346,11 @@ void gameRun(Game* game) {
     drawPush(PASS_WORLD, drawMapCb, &map, sizeof map); // opaque first, glow etc draws over it
     drawPush(PASS_SHADOW, drawMapShadowCb, &map, sizeof map);
 
-    ecs_progress(world, GetFrameTime());
+    // One clamped dt for the ECS systems and the timers below (review finding R5):
+    // the first frame includes load time, and a window drag or focus change can
+    // stall for ~1 s, which would otherwise drain the cigarette timer in one step.
+    f32 dt = fminf(GetFrameTime(), MAX_FRAME_DT);
+    ecs_progress(world, dt);
 
     const CameraComp* cam = ecs_get(world, game->playerEntity, CameraComp);
     Vector3 spawnAt;
@@ -355,7 +361,6 @@ void gameRun(Game* game) {
         spawnCigarette(world, spawnAt);
     }
 
-    f32 dt = fminf(GetFrameTime(), 0.1f); // first frame dt includes load time
     game->introTimer += dt;
     f32 panelMargin = (f32)uiPx(DEBUG_PANEL_MARGIN_H);
     f32 panelY = (f32)uiPx(DEBUG_PANEL_Y_H);

@@ -23,6 +23,10 @@ EnemyState enemyStateOnShot(EnemyState s) {
     return s == ENEMY_IDLE ? ENEMY_CHASE : s;
 }
 
+bool enemyAIActive(bool gamePlaying, bool aiOff) {
+    return gamePlaying && !aiOff;
+}
+
 bool enemyAttackLands(f32 dist, f32 dy) {
     return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy < ENEMY_ATTACK_HEIGHT;
 }

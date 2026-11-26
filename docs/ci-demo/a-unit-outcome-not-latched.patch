@@ -1,0 +1,12 @@
+diff --git a/src/game/core/outcome.c b/src/game/core/outcome.c
+index aefc349..764c8f0 100644
+--- a/src/game/core/outcome.c
++++ b/src/game/core/outcome.c
+@@ -12,5 +12,6 @@ GameOutcome gameOutcome(const HealthComp* health, const CollectorComp* collector
+ 
+ GameOutcome gameOutcomeLatch(GameOutcome prev, const HealthComp* health,
+                              const CollectorComp* collector) {
+-    return prev != OUTCOME_NONE ? prev : gameOutcome(health, collector);
++    (void)prev; // regression: re-evaluate every frame (reintroduces D3)
++    return gameOutcome(health, collector);
+ }

@@ -1,0 +1,132 @@
+Systematic ROR mutation (--auto) (tests/mutation/run_mutants.py)
+
+pistol_logic.c:16:33:< KILLED    src/game/weapons/pistol_logic.c: L16: > -> <   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:33:<= KILLED    src/game/weapons/pistol_logic.c: L16: > -> <=   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:33:>= KILLED    src/game/weapons/pistol_logic.c: L16: > -> >=   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:33:== KILLED    src/game/weapons/pistol_logic.c: L16: > -> ==   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:33:!= SURVIVED  src/game/weapons/pistol_logic.c: L16: > -> !=   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:48:<= KILLED    src/game/weapons/pistol_logic.c: L16: < -> <=   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:48:> KILLED    src/game/weapons/pistol_logic.c: L16: < -> >   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:48:>= KILLED    src/game/weapons/pistol_logic.c: L16: < -> >=   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:48:== KILLED    src/game/weapons/pistol_logic.c: L16: < -> ==   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:16:48:!= SURVIVED  src/game/weapons/pistol_logic.c: L16: < -> !=   | bool canReload = p->magCount > 0 && p->ammo < p->magCapacity
+pistol_logic.c:17:27:< KILLED    src/game/weapons/pistol_logic.c: L17: > -> <   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:27:<= KILLED    src/game/weapons/pistol_logic.c: L17: > -> <=   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:27:>= KILLED    src/game/weapons/pistol_logic.c: L17: > -> >=   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:27:== KILLED    src/game/weapons/pistol_logic.c: L17: > -> ==   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:27:!= SURVIVED  src/game/weapons/pistol_logic.c: L17: > -> !=   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:46:< KILLED    src/game/weapons/pistol_logic.c: L17: <= -> <   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:46:> KILLED    src/game/weapons/pistol_logic.c: L17: <= -> >   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:46:>= KILLED    src/game/weapons/pistol_logic.c: L17: <= -> >=   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:46:== SURVIVED  src/game/weapons/pistol_logic.c: L17: <= -> ==   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:17:46:!= KILLED    src/game/weapons/pistol_logic.c: L17: <= -> !=   | if (in.fire && p->ammo > 0 && p->cooldown <= 0.0f && in.anim
+pistol_logic.c:22:30:< KILLED    src/game/weapons/pistol_logic.c: L22: <= -> <   | if ((in.reload || p->ammo <= 0) && canReload && !in.animBusy
+pistol_logic.c:22:30:> KILLED    src/game/weapons/pistol_logic.c: L22: <= -> >   | if ((in.reload || p->ammo <= 0) && canReload && !in.animBusy
+pistol_logic.c:22:30:>= KILLED    src/game/weapons/pistol_logic.c: L22: <= -> >=   | if ((in.reload || p->ammo <= 0) && canReload && !in.animBusy
+pistol_logic.c:22:30:== SURVIVED  src/game/weapons/pistol_logic.c: L22: <= -> ==   | if ((in.reload || p->ammo <= 0) && canReload && !in.animBusy
+pistol_logic.c:22:30:!= KILLED    src/game/weapons/pistol_logic.c: L22: <= -> !=   | if ((in.reload || p->ammo <= 0) && canReload && !in.animBusy
+withdrawal_stage.c:4:18:< KILLED    src/game/player/withdrawal_stage.c: L4: > -> <   | if (timerFrac > CRAVING_BELOW) return STAGE_CALM;
+withdrawal_stage.c:4:18:<= KILLED    src/game/player/withdrawal_stage.c: L4: > -> <=   | if (timerFrac > CRAVING_BELOW) return STAGE_CALM;
+withdrawal_stage.c:4:18:>= KILLED    src/game/player/withdrawal_stage.c: L4: > -> >=   | if (timerFrac > CRAVING_BELOW) return STAGE_CALM;
+withdrawal_stage.c:4:18:== KILLED    src/game/player/withdrawal_stage.c: L4: > -> ==   | if (timerFrac > CRAVING_BELOW) return STAGE_CALM;
+withdrawal_stage.c:4:18:!= KILLED    src/game/player/withdrawal_stage.c: L4: > -> !=   | if (timerFrac > CRAVING_BELOW) return STAGE_CALM;
+withdrawal_stage.c:5:18:< KILLED    src/game/player/withdrawal_stage.c: L5: > -> <   | if (timerFrac > TWEAKING_BELOW) return STAGE_CRAVING;
+withdrawal_stage.c:5:18:<= KILLED    src/game/player/withdrawal_stage.c: L5: > -> <=   | if (timerFrac > TWEAKING_BELOW) return STAGE_CRAVING;
+withdrawal_stage.c:5:18:>= KILLED    src/game/player/withdrawal_stage.c: L5: > -> >=   | if (timerFrac > TWEAKING_BELOW) return STAGE_CRAVING;
+withdrawal_stage.c:5:18:== KILLED    src/game/player/withdrawal_stage.c: L5: > -> ==   | if (timerFrac > TWEAKING_BELOW) return STAGE_CRAVING;
+withdrawal_stage.c:5:18:!= KILLED    src/game/player/withdrawal_stage.c: L5: > -> !=   | if (timerFrac > TWEAKING_BELOW) return STAGE_CRAVING;
+withdrawal_stage.c:6:18:< KILLED    src/game/player/withdrawal_stage.c: L6: > -> <   | if (timerFrac > HALLUCINATING_BELOW) return STAGE_TWEAKING;
+withdrawal_stage.c:6:18:<= KILLED    src/game/player/withdrawal_stage.c: L6: > -> <=   | if (timerFrac > HALLUCINATING_BELOW) return STAGE_TWEAKING;
+withdrawal_stage.c:6:18:>= KILLED    src/game/player/withdrawal_stage.c: L6: > -> >=   | if (timerFrac > HALLUCINATING_BELOW) return STAGE_TWEAKING;
+withdrawal_stage.c:6:18:== KILLED    src/game/player/withdrawal_stage.c: L6: > -> ==   | if (timerFrac > HALLUCINATING_BELOW) return STAGE_TWEAKING;
+withdrawal_stage.c:6:18:!= KILLED    src/game/player/withdrawal_stage.c: L6: > -> !=   | if (timerFrac > HALLUCINATING_BELOW) return STAGE_TWEAKING;
+outcome.c:4:33:< KILLED    src/game/core/outcome.c: L4: <= -> <   | if (health && health->health <= 0.0f) {
+outcome.c:4:33:> KILLED    src/game/core/outcome.c: L4: <= -> >   | if (health && health->health <= 0.0f) {
+outcome.c:4:33:>= KILLED    src/game/core/outcome.c: L4: <= -> >=   | if (health && health->health <= 0.0f) {
+outcome.c:4:33:== KILLED    src/game/core/outcome.c: L4: <= -> ==   | if (health && health->health <= 0.0f) {
+outcome.c:4:33:!= KILLED    src/game/core/outcome.c: L4: <= -> !=   | if (health && health->health <= 0.0f) {
+outcome.c:7:43:< KILLED    src/game/core/outcome.c: L7: >= -> <   | if (collector && collector->cigarettes >= CIGARETTES_TO_WIN)
+outcome.c:7:43:<= KILLED    src/game/core/outcome.c: L7: >= -> <=   | if (collector && collector->cigarettes >= CIGARETTES_TO_WIN)
+outcome.c:7:43:> KILLED    src/game/core/outcome.c: L7: >= -> >   | if (collector && collector->cigarettes >= CIGARETTES_TO_WIN)
+outcome.c:7:43:== KILLED    src/game/core/outcome.c: L7: >= -> ==   | if (collector && collector->cigarettes >= CIGARETTES_TO_WIN)
+outcome.c:7:43:!= KILLED    src/game/core/outcome.c: L7: >= -> !=   | if (collector && collector->cigarettes >= CIGARETTES_TO_WIN)
+outcome.c:15:16:< KILLED    src/game/core/outcome.c: L15: != -> <   | return prev != OUTCOME_NONE ? prev : gameOutcome(health, col
+outcome.c:15:16:<= KILLED    src/game/core/outcome.c: L15: != -> <=   | return prev != OUTCOME_NONE ? prev : gameOutcome(health, col
+outcome.c:15:16:> SURVIVED  src/game/core/outcome.c: L15: != -> >   | return prev != OUTCOME_NONE ? prev : gameOutcome(health, col
+outcome.c:15:16:>= KILLED    src/game/core/outcome.c: L15: != -> >=   | return prev != OUTCOME_NONE ? prev : gameOutcome(health, col
+outcome.c:15:16:== KILLED    src/game/core/outcome.c: L15: != -> ==   | return prev != OUTCOME_NONE ? prev : gameOutcome(health, col
+collector_logic.c:8:17:< KILLED    src/game/player/collector_logic.c: L8: <= -> <   | if (c->timer <= 0.0f) {
+collector_logic.c:8:17:> KILLED    src/game/player/collector_logic.c: L8: <= -> >   | if (c->timer <= 0.0f) {
+collector_logic.c:8:17:>= KILLED    src/game/player/collector_logic.c: L8: <= -> >=   | if (c->timer <= 0.0f) {
+collector_logic.c:8:17:== KILLED    src/game/player/collector_logic.c: L8: <= -> ==   | if (c->timer <= 0.0f) {
+collector_logic.c:8:17:!= KILLED    src/game/player/collector_logic.c: L8: <= -> !=   | if (c->timer <= 0.0f) {
+enemy_fsm.c:8:20:<= KILLED    src/game/enemy/enemy_fsm.c: L8: < -> <=   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:20:> KILLED    src/game/enemy/enemy_fsm.c: L8: < -> >   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:20:>= KILLED    src/game/enemy/enemy_fsm.c: L8: < -> >=   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:20:== KILLED    src/game/enemy/enemy_fsm.c: L8: < -> ==   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:20:!= KILLED    src/game/enemy/enemy_fsm.c: L8: < -> !=   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:50:<= KILLED    src/game/enemy/enemy_fsm.c: L8: < -> <=   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:50:> KILLED    src/game/enemy/enemy_fsm.c: L8: < -> >   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:50:>= KILLED    src/game/enemy/enemy_fsm.c: L8: < -> >=   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:50:== KILLED    src/game/enemy/enemy_fsm.c: L8: < -> ==   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:8:50:!= KILLED    src/game/enemy/enemy_fsm.c: L8: < -> !=   | if (in.dist < ENEMY_ATTACK_RANGE && in.dy < ENEMY_ATTACK_HEI
+enemy_fsm.c:11:30:< KILLED    src/game/enemy/enemy_fsm.c: L11: > -> <   | if (in.lostSightTimer > ENEMY_LOSE_SIGHT_TIME) {
+enemy_fsm.c:11:30:<= KILLED    src/game/enemy/enemy_fsm.c: L11: > -> <=   | if (in.lostSightTimer > ENEMY_LOSE_SIGHT_TIME) {
+enemy_fsm.c:11:30:>= KILLED    src/game/enemy/enemy_fsm.c: L11: > -> >=   | if (in.lostSightTimer > ENEMY_LOSE_SIGHT_TIME) {
+enemy_fsm.c:11:30:== KILLED    src/game/enemy/enemy_fsm.c: L11: > -> ==   | if (in.lostSightTimer > ENEMY_LOSE_SIGHT_TIME) {
+enemy_fsm.c:11:30:!= KILLED    src/game/enemy/enemy_fsm.c: L11: > -> !=   | if (in.lostSightTimer > ENEMY_LOSE_SIGHT_TIME) {
+enemy_fsm.c:23:13:< KILLED    src/game/enemy/enemy_fsm.c: L23: == -> <   | return s == ENEMY_IDLE ? ENEMY_CHASE : s;
+enemy_fsm.c:23:13:<= SURVIVED  src/game/enemy/enemy_fsm.c: L23: == -> <=   | return s == ENEMY_IDLE ? ENEMY_CHASE : s;
+enemy_fsm.c:23:13:> KILLED    src/game/enemy/enemy_fsm.c: L23: == -> >   | return s == ENEMY_IDLE ? ENEMY_CHASE : s;
+enemy_fsm.c:23:13:>= KILLED    src/game/enemy/enemy_fsm.c: L23: == -> >=   | return s == ENEMY_IDLE ? ENEMY_CHASE : s;
+enemy_fsm.c:23:13:!= KILLED    src/game/enemy/enemy_fsm.c: L23: == -> !=   | return s == ENEMY_IDLE ? ENEMY_CHASE : s;
+enemy_fsm.c:31:16:<= KILLED    src/game/enemy/enemy_fsm.c: L31: < -> <=   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:16:> KILLED    src/game/enemy/enemy_fsm.c: L31: < -> >   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:16:>= KILLED    src/game/enemy/enemy_fsm.c: L31: < -> >=   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:16:== KILLED    src/game/enemy/enemy_fsm.c: L31: < -> ==   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:16:!= KILLED    src/game/enemy/enemy_fsm.c: L31: < -> !=   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:64:<= KILLED    src/game/enemy/enemy_fsm.c: L31: < -> <=   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:64:> KILLED    src/game/enemy/enemy_fsm.c: L31: < -> >   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:64:>= KILLED    src/game/enemy/enemy_fsm.c: L31: < -> >=   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:64:== KILLED    src/game/enemy/enemy_fsm.c: L31: < -> ==   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+enemy_fsm.c:31:64:!= KILLED    src/game/enemy/enemy_fsm.c: L31: < -> !=   | return dist < ENEMY_ATTACK_RANGE * ENEMY_ATTACK_REACH && dy 
+health.c:13:24:< KILLED    src/game/character/health.c: L13: > -> <   | if (!hc || !(damage > 0.0f)) {
+health.c:13:24:<= KILLED    src/game/character/health.c: L13: > -> <=   | if (!hc || !(damage > 0.0f)) {
+health.c:13:24:>= KILLED    src/game/character/health.c: L13: > -> >=   | if (!hc || !(damage > 0.0f)) {
+health.c:13:24:== KILLED    src/game/character/health.c: L13: > -> ==   | if (!hc || !(damage > 0.0f)) {
+health.c:13:24:!= KILLED    src/game/character/health.c: L13: > -> !=   | if (!hc || !(damage > 0.0f)) {
+health.c:22:26:< KILLED    src/game/character/health.c: L22: <= -> <   | if (!hc || hc->health <= 0.0f) {
+health.c:22:26:> KILLED    src/game/character/health.c: L22: <= -> >   | if (!hc || hc->health <= 0.0f) {
+health.c:22:26:>= KILLED    src/game/character/health.c: L22: <= -> >=   | if (!hc || hc->health <= 0.0f) {
+health.c:22:26:== SURVIVED  src/game/character/health.c: L22: <= -> ==   | if (!hc || hc->health <= 0.0f) {
+health.c:22:26:!= KILLED    src/game/character/health.c: L22: <= -> !=   | if (!hc || hc->health <= 0.0f) {
+health.c:44:22:<= SURVIVED  src/game/character/health.c: L44: < -> <=   | for (int i = 0; i < it->count; ++i) {
+health.c:44:22:> KILLED    src/game/character/health.c: L44: < -> >   | for (int i = 0; i < it->count; ++i) {
+health.c:44:22:>= KILLED    src/game/character/health.c: L44: < -> >=   | for (int i = 0; i < it->count; ++i) {
+health.c:44:22:== KILLED    src/game/character/health.c: L44: < -> ==   | for (int i = 0; i < it->count; ++i) {
+health.c:44:22:!= SURVIVED  src/game/character/health.c: L44: < -> !=   | for (int i = 0; i < it->count; ++i) {
+health.c:52:22:<= SURVIVED  src/game/character/health.c: L52: < -> <=   | for (int i = 0; i < it->count; ++i) {
+health.c:52:22:> SURVIVED  src/game/character/health.c: L52: < -> >   | for (int i = 0; i < it->count; ++i) {
+health.c:52:22:>= SURVIVED  src/game/character/health.c: L52: < -> >=   | for (int i = 0; i < it->count; ++i) {
+health.c:52:22:== SURVIVED  src/game/character/health.c: L52: < -> ==   | for (int i = 0; i < it->count; ++i) {
+health.c:52:22:!= SURVIVED  src/game/character/health.c: L52: < -> !=   | for (int i = 0; i < it->count; ++i) {
+health.c:53:32:< SURVIVED  src/game/character/health.c: L53: > -> <   | if (health[i].hurtTimer > 0.0f) {
+health.c:53:32:<= SURVIVED  src/game/character/health.c: L53: > -> <=   | if (health[i].hurtTimer > 0.0f) {
+health.c:53:32:>= SURVIVED  src/game/character/health.c: L53: > -> >=   | if (health[i].hurtTimer > 0.0f) {
+health.c:53:32:== SURVIVED  src/game/character/health.c: L53: > -> ==   | if (health[i].hurtTimer > 0.0f) {
+health.c:53:32:!= SURVIVED  src/game/character/health.c: L53: > -> !=   | if (health[i].hurtTimer > 0.0f) {
+arena.c:43:67:<= KILLED    src/memory/arena.c: L43: < -> <=   | while (arena->end && arena->end->capacity - arena->end->leng
+arena.c:43:67:> KILLED    src/memory/arena.c: L43: < -> >   | while (arena->end && arena->end->capacity - arena->end->leng
+arena.c:43:67:>= KILLED    src/memory/arena.c: L43: < -> >=   | while (arena->end && arena->end->capacity - arena->end->leng
+arena.c:43:67:== KILLED    src/memory/arena.c: L43: < -> ==   | while (arena->end && arena->end->capacity - arena->end->leng
+arena.c:43:67:!= KILLED    src/memory/arena.c: L43: < -> !=   | while (arena->end && arena->end->capacity - arena->end->leng
+
+file                                     killed/valid  score
+src/game/weapons/pistol_logic.c           20/25         80.0%
+src/game/player/withdrawal_stage.c        15/15        100.0%
+src/game/core/outcome.c                   14/15         93.3%
+src/game/player/collector_logic.c          5/5         100.0%
+src/game/enemy/enemy_fsm.c                29/30         96.7%
+src/game/character/health.c               12/25         48.0%
+src/memory/arena.c                         5/5         100.0%
+TOTAL                                    100/120        83.3%

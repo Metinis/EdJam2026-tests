@@ -30,3 +30,8 @@ typedef struct EnemySenses {
 EnemyState enemyNextState(EnemyState s, EnemySenses in);
 EnemyState enemyStateOnShot(EnemyState s);
 bool enemyAttackLands(f32 dist, f32 dy);
+
+// Enemies only think (and so can only hurt the player) while a round is being
+// played: not during the intro or the end screen (FR-5, LO4 gap G3), and not
+// when AI is switched off from the debug panel.
+bool enemyAIActive(bool gamePlaying, bool aiOff);

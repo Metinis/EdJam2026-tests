@@ -2,36 +2,42 @@
 
 This builds on [LO3-results.md](LO3-results.md). It sets explicit **target levels** for
 each kind of testing (§2) and compares what was achieved (§3), using statistics where the
-evidence is a sample (performance, reliability). It also lists the **gaps** that remain
-(§1) and what it would take to close them (§4).
+evidence is a sample (performance, reliability). It lists the **gaps** found (§1), what was
+done about each one, and what it would take to close the rest (§4).
 
-Between LO3 and LO4, all four open defects were **fixed and re-tested**. That gives a
-"target missed → fixed → re-measured" loop for the defect target.
+The evaluation ran in two rounds:
+1. **Round 1:** the four open defects (D1–D5) were fixed and re-tested, giving a
+   "target missed → fixed → re-measured" loop for the defect target.
+2. **Round 2:** the gaps that were proportionate for a coursework project were closed
+   (G3, G5, G6, G8, plus test additions prompted by the new measurements). Larger ones are
+   kept as documented limitations, with reasons.
 
 Reproduce:
 
 | Command | Output |
 |---|---|
-| `make test` | Unit tests |
-| `make test-integration` | Integration tests (needs `make libs`) |
-| `make coverage` | Coverage summary, [snapshot](coverage.txt) |
-| `make mutation` | Mutation report, [snapshot](mutation.txt) |
-| `python tools/frame_stats.py perf/run1.csv perf/run2.csv perf/run3.csv --target-ci 0.5 --spikes 6` | Performance statistics |
+| `make test` | 9 unit suites |
+| `make test-integration` | Jolt integration suite (needs `make libs`) |
+| `make coverage` | gcov summary of unit-tested files, [snapshot](coverage.txt) |
+| `make coverage-integration` | llvm-cov of `physics.c` via the integration suite, [snapshot](coverage-integration.txt) |
+| `make mutation` | hand-seeded mutants, [snapshot](mutation.txt) |
+| `make mutation-auto` | systematic relational-operator mutants, [snapshot](mutation-auto.txt) |
+| `python tools/frame_stats.py perf/run*.csv --target-ci 0.5 --spikes 6` | Performance statistics |
 
 ## 1. Gaps and omissions in the testing process (4.1)
 
-| # | Gap | Consequence | Remedy (§4) |
+| # | Gap (as found) | Consequence | Status after round 2 |
 |---|---|---|---|
-| G1 | **Wiring around the seams is untested.** E.g. `pistolSystem` → `pistolTick` inputs, `collectorSystem` → `collectorTick` | A wrong argument (e.g. ignoring `mouseLocked`) passes every automated test | Input stubs + ECS-level tests |
-| G2 | **No headless input.** raylib's `IsKeyPressed`/`IsMouseButtonDown` can't be driven, so whole systems can't run in tests | System tests (S1–S6) are manual, slow and not repeatable | Input abstraction or replay harness |
-| G3 | **Enemies aren't gated on `gameIsPlaying()`.** D3 was fixed by latching the outcome, but enemies can still hit during the end fade, and FR-5's "no damage before play starts" was never tested | A future change could reintroduce outcome or HP side-effects | Gate `enemySystem` + scenario test |
-| G4 | **Performance was measured on one machine**: a fast 240 Hz dev PC with vsync on, a hand-played route, 3 runs of different lengths | QA-1 says nothing about min-spec or browser players. The confidence interval is wide | Scripted route; ≥ 10 runs; min-spec + web runs |
-| G5 | **No coverage of real game systems.** Integration coverage of `physics.c` failed: gcc can't compile the JoltC headers, and clang's profiling runtime isn't installed | Structural adequacy is known only for the seams | `compiler-rt` + `llvm-cov`, or measure in Linux CI |
-| G6 | **The memory-failure path is untested.** The new `malloc` NULL checks never run (mutant A6 survives; arena branch coverage 75%) | Out-of-memory behaviour is unverified | Fault injection with `-Wl,--wrap=malloc` |
-| G7 | **Sanitizers never actually ran** (MinGW has no ASan/UBSan runtime) | Memory and UB faults outside tested assertions could go unseen | Run `make test-san` in Linux CI (LO5) |
-| G8 | **Hand-written mutation operators** (47 mutants) | The score reflects my own idea of likely faults | A mutation tool (e.g. Mull) for systematic operators |
-| G9 | **No usability testing** (QR-1/2) | Learnability and feedback are unverified | 3–5 person think-aloud playtest |
-| G10 | **No CI.** Everything runs locally and by hand | Regressions are only caught when someone remembers to run the tests | CI pipeline (LO5) |
+| G1 | **Wiring around the seams is untested.** E.g. `pistolSystem` → `pistolTick` inputs | A wrong argument (e.g. ignoring `mouseLocked`) passes every automated test | **Accepted limitation.** Headless ECS-level tests would need an input abstraction and most of the game linked into tests, which is too large for the scope. Mitigated by the LO5 review of the call sites and by S1–S5 in play |
+| G2 | **No headless input**, so system tests can't be automated | S1–S6 are manual | **Accepted limitation.** Needs a replay system. S1–S6 are written as repeatable scripts with recorded results |
+| G3 | **Enemies weren't gated on `gameIsPlaying()`** | Enemies could hit during the intro or end screen | **Closed.** New `enemyAIActive()` rule (decision-table test); `enemySystem` idles enemies when it is false |
+| G4 | **Performance measured on one machine**, 3 hand-played runs | QA-1 confidence too low; nothing known about min-spec or browser | **Done on the dev PC; it overturned the pass.** 10 runs (§3.3): QA-1 **fails** under enemy load (worst p95 21.07 ms, D6). Min-spec and browser still need other hardware |
+| G5 | **No coverage of real game systems** | Structural adequacy known only for the seams | **Closed (measured).** `make coverage-integration` uses clang source-based coverage + llvm-cov (needed `compiler-rt`, `llvm-tools`, `lld`; gcc can't compile JoltC). The result prompted 4 new tests (§3) |
+| G6 | **Out-of-memory paths untested** (mutant A6 survived) | OOM behaviour unverified | **Closed.** `tests/test_arena_oom.c` uses fault injection via `-Wl,--wrap=malloc`; A6 now killed; arena 100% of feasible branches |
+| G7 | **Sanitizers never ran** (no runtime on MinGW) | Memory/UB faults could go unseen, e.g. the off-by-one loop mutant below | **Addressed in LO5:** `make test-san` is CI stage 2 (Linux/clang); demo patch (b) shows it catching a fault that plain tests miss ([LO5-review-ci.md](LO5-review-ci.md) §4) |
+| G8 | **Hand-picked mutation operators** | Score reflects my own idea of likely faults | **Closed.** `make mutation-auto` generates every relational-operator replacement (120 mutants). It exposed 4 real test gaps, now fixed |
+| G9 | **No usability testing** | QR-1/2 unverified | **Partly closed.** [playtest-protocol.md](playtest-protocol.md) run with **2** people (target 3–5). QR-1 met (indicative, Q1 median 4.5). **QR-2 not met** (Q3 3.5, Q4 2.5). Found U1–U5, and independently confirmed D6 |
+| G10 | **No CI** | Regressions only caught when tests are run by hand | **Addressed in LO5:** `.github/workflows/ci.yml` runs unit tests, sanitizers and a mutation gate (≥ 90%) on every push |
 
 ## 2. Target levels (4.2)
 
@@ -44,10 +50,10 @@ what was reached here.
 | Requirement coverage | Every FR has an automated test; every system-level FR also has a scripted manual test | Untested requirements give no evidence at all |
 | Structural, seams | 100% of *feasible* branches | Small pure functions: anything less means an unexamined rule |
 | Structural, game systems | ≥ 70% line coverage | Rendering and audio code has no useful oracle, so 100% would be wasted effort |
-| Fault detection | Mutation score ≥ 90%, excluding equivalent mutants | Shows the oracles actually notice faults; coverage alone doesn't (LO3) |
+| Fault detection | Mutation score ≥ 90%, excluding equivalent mutants, for both the hand-seeded and the systematic set | Shows the oracles actually notice faults; coverage alone doesn't (LO3) |
 | FSM | 100% transition coverage | The FSM is small and explicit, so every edge is cheap to cover |
-| Defects | 0 open **high**-severity defects at release | D3 (wrong result shown) and D5 (visible jitter) are high; D1 (UB, no symptom yet) and D2 (no caller passes negative damage) are low |
-| FR-6 reliability | Per-restart failure probability ≤ 1% (95% upper bound) | A restart happens every round; at 1% a player would hit a failure about once per 100 rounds |
+| Defects | 0 open **high**-severity defects at release | D3 (wrong result shown) and D5 (visible jitter) are high; D1 and D2 are low |
+| FR-6 reliability | Per-restart failure probability ≤ 1% (95% upper bound) | A restart happens every round |
 | QA-1 performance | p95 frame time ≤ 16.7 ms on **min-spec** hardware **and** in the browser, with the 95% CI half-width on p95 ≤ 0.5 ms | Players notice p95 stutter more than the mean. A CI target makes "pass" mean something with few runs |
 | QA-2 download | ≤ 40 MB for the web build | itch.io players on slow connections |
 
@@ -55,93 +61,140 @@ what was reached here.
 
 | Area | Achieved | Met? | Explanation |
 |---|---|---|---|
-| Requirement coverage | FR-1…FR-10 automated except FR-6 at system level; S1–S6 scripted | **Mostly** | FR-6's game-state restart is manual only (G2); its physics part is automated |
-| Structural, seams | 100% of feasible branches in 6 of 8 files | **Mostly** | `enemy_fsm.c` 95%: the only miss is the `return` after an exhaustive `switch` (infeasible). `arena.c` 75%: the new OOM paths (G6). `health.c` 64%: its HUD drawing is stubbed by design |
-| Structural, game systems | Not measured | **No** | Tooling gap (G5), not a test gap. Integration tests do exercise `physics.c` |
-| Mutation score | **45/47 = 95.7%**; 45/46 = 97.8% excluding the equivalent P10 | **Yes** | Survivors: P10 is equivalent (cooldown < 0 behaves as 0); A6 is the untestable OOM path (G6). Mutant R4 survived first; a test was added and it is now killed |
-| FSM transitions | 6/6 | **Yes** | |
-| Defects | **Before:** 2 high (D3, D5) + 2 low (D1, D2) open → missed. **After:** 0 open; all 4 fixed and covered by regression tests | **Yes, after fixing** | See §3.1 |
-| FR-6 reliability | 300 create/destroy cycles of the physics world, 0 failures → p_fail ≤ **1.0%** (95%, rule of three: 3/n) | **Yes** (physics layer) | Covers the physics layer only, not the whole `gameRestart`. Manual S1/S2 add 2 more successes |
-| QA-1 threshold | Mean 4.99 ms (95% CI ± 0.93), p95 **8.00 ms** (95% CI ± 1.62), worst-run p95 8.67 ms; 1 frame of 44,530 over budget | **Yes** on the dev machine | About 2× headroom, but see the next two rows |
-| QA-1 confidence | p95 CI half-width ± 1.62 ms against a target of ± 0.5 ms | **No** | Between-run SD of p95 is 0.65 ms, so **10 runs** are needed (5 for the mean); only 3 were taken |
-| QA-1 hardware | One 240 Hz dev PC | **No** | No min-spec or browser runs (G4) |
-| QA-2 download | **23.0 MB** (`index.data` 19.3 + `index.wasm` 3.3 + js/html) | **Yes** | Measured on the committed web build. Heap use not measured |
+| Requirement coverage | FR-1…FR-10 automated, except FR-6 at full-game level; S1–S6 scripted and executed | **Mostly** | FR-6's game-state restart is manual (G2); its physics part is automated (300 cycles) |
+| Structural, seams | 100% of *feasible* branches in all 8 unit-tested files | **Yes** | Arena: 100% lines; the 2 untaken branches (`assert` failure, `if (prev)` false) are infeasible. `enemy_fsm.c` misses only the `return` after an exhaustive `switch`. `health.c`'s HUD drawing is stubbed by design |
+| Structural, game systems | `physics.c`: **65.2% lines**, 81.8% functions, 39% branches. Before round 2: 58.1% lines, 65.9% functions | **No** (close) | Remaining misses are the ECS glue (`physicsStepSystem`, `updatePhysicsECS`, `destroyPhysicsEntity`: the G1 limitation) and the map-mesh loader. 4 tests added for body removal (FR-4), teleport (FR-6), interpolation alpha (D5) and impulses |
+| Mutation, hand-seeded | **46/47 = 97.9%** (round 1: 45/47) | **Yes** | The OOM test now kills A6. Only P10 survives, and it is equivalent |
+| Mutation, systematic ROR | **100/120 = 83.3% raw**; **100/111 = 90.1%** excluding 9 equivalent mutants. First run: 95/120 | **Yes** | See §3.2 |
+| FSM transitions | 6/6, plus the new AI-gating decision table | **Yes** | |
+| Defects | **Before:** 2 high + 2 low open. **After:** 0 open | **Yes, after fixing** | §3.1 |
+| FR-6 reliability | 300 create/destroy cycles, 0 failures → p_fail ≤ **1.0%** (95%, rule of three) | **Yes** (physics layer) | Plus S1/S2 in play |
+| QA-1 threshold | 10 runs: mean 5.44 ms (95% CI ± 0.68), p95 **12.00 ms** (± 3.95). **Worst-run p95 21.07 ms** (run 3), 20.73 ms (run 7). The 3-run result was p95 8.00 ms | **No** (2 of 10 runs fail) | Fails only when many enemies are aggroed in the open area (D6); §3.3 |
+| QA-1 confidence | ± 3.95 ms on p95 from 10 runs; the tool estimates **510 runs** for ± 0.5 ms (17 for the mean) | **No** | The spread is caused by the scenario, not by noise, so more runs aren't the answer; §3.3 |
+| QA-1 hardware | One 240 Hz dev PC | **No** | G4 |
+| QA-2 download | **23.0 MB** | **Yes** | Heap use not measured |
+| QR-1 learnability | Q1 median 4.5; T1 observed as quick (not timed); n = 2 | **Yes** (indicative) | Spawning facing a pickup teaches the goal |
+| QR-2 feedback | Q3 median 3.5, Q4 2.5, Q5 5; 2/2 knew why the round ended; n = 2 | **No** | Low-timer and damage cues too weak (U4, U5) |
 
 ### 3.1 Defects: missed → fixed → re-measured
 
 | ID | Severity | Fix | Evidence |
 |---|---|---|---|
-| D1 | Low | `Region.data` is `alignas(max_align_t)`, and allocation sizes are rounded up. Also added `malloc` NULL checks | `allocations_are_pointer_aligned` now passes across 8 sizes; regression mutant R1 killed |
-| D2 | Low | Spec decision: damage ≤ 0 is invalid and ignored | `negative_damage_never_exceeds_max` and the new `non_positive_damage_is_ignored` pass; R2 killed |
-| D3 | High | `gameOutcomeLatch` keeps the first result until restart; the game loop stores it in `Game.outcome` | 4 latch tests pass; R3 and R4 killed. The system re-test of S3 is still due (it confirmed the bug before the fix) |
-| D5 | High | `physicsStep` resets `stepsThisFrame` on every call | `steps_this_frame_resets_when_no_step_runs` passes against real Jolt |
+| D1 | Low | `Region.data` is `alignas(max_align_t)` and sizes are rounded up. Also added `malloc` NULL checks, now tested by fault injection | Alignment test over 8 sizes passes; R1 killed |
+| D2 | Low | Spec decision: damage ≤ 0 is invalid and ignored | 2 tests pass; R2 killed |
+| D3 | High | `gameOutcomeLatch` keeps the first result until restart. Enemies are also now idle once the round has ended (G3) | Latch tests pass; R3 and R4 killed. **S3 re-tested in play: stays "YOU WIN"** |
+| D5 | High | `physicsStep` resets `stepsThisFrame` on every call | Passes against real Jolt, plus a new interpolation-alpha test |
 
 When the fixes went in, the old expected-fail tests reported **XPASS** and failed the
-build until they were promoted to normal tests. This is the guard designed in LO2 doing
-its job: a fixed defect can't stay silently listed as open.
+build until they were promoted to normal tests. This is the guard designed in LO2 working:
+a fixed defect can't stay silently listed as open.
 
-### 3.2 What the performance data shows
+### 3.2 What the systematic mutants showed
+
+The first `--auto` run scored only **79.2%**, much lower than the hand-seeded 95.7%. That
+confirms G8: my hand-picked mutants were biased towards faults my tests already
+anticipated. The 25 survivors were classified as follows.
+
+| Class | Count | Example | Action |
+|---|---|---|---|
+| **Real test gap** | 4 | `in.dy < HEIGHT` → `!=` survived: tests probed only at or just below the guard, never far above it | **4 tests added** (player far above, far out of reach, negative HP, > 13 cigarettes). All 4 mutants now killed |
+| **Equivalent under an invariant** | 9 | `p->cooldown <= 0` → `== 0`: cooldown is clamped ≥ 0, so they can't differ. Others rely on HP ≥ 0, ammo/mags ≥ 0, `OUTCOME_NONE == 0`, `ENEMY_IDLE == 0`, and `i != n` in a counting loop | None. Correct only while the invariant holds, which the review should check (LO5) |
+| **In code unit tests don't run** | 10 | `healthHudSystem` loop and alpha check | None. HUD drawing has no oracle (stubbed by design) |
+| **Needs a sanitizer** | 1 | `i < it->count` → `<=`: an out-of-bounds write the tests can't observe | G7: `make test-san` in CI |
+
+### 3.3 Performance data and the 10-run procedure
 
 The spike analysis (`--spikes`) shows that every slow frame is dominated by the **shadow
 pass**:
 - 10–16 ms on the slowest frames, against a typical 0.1 ms.
-- Its median varies by run (0.10 / 2.39 / 0.96 ms).
-- The slow frames cluster in short time windows (around 57 s in run 1, 20–23 s in run 2,
+- Its per-run median varies (0.10 / 2.39 / 0.96 ms).
+- Slow frames cluster in short time windows (around 57 s in run 1, 20–23 s in run 2,
   around 51 s in run 3).
 
-That pattern means frame cost depends on **where the player is** (which shadow casters are
-in view), not on random OS hitches. This has two consequences:
-1. Most of the between-run variance comes from the route, which is why a scripted route
-   is needed before more runs are worth taking.
-2. The shadow pass is where to look first if min-spec testing fails.
+So frame cost depends on **where the player is**, not on random OS hitches, and most of
+the between-run variance comes from the route.
 
-## 4. What it would take to reach the targets (4.4)
+Procedure used on the dev PC:
+1. Write down one ~60 s route (spawn → courtyard → 3 pickups → back) and follow it.
+2. Run `FRAME_LOG=perf/route_N.csv ./bin/game.exe` for N = 1…10.
+3. Run `python tools/frame_stats.py perf/route_*.csv --target-ci 0.5`.
+
+**Result (S6b):** the 10 runs **overturned the 3-run pass.**
+- In 8 runs p95 was 4.4–14.0 ms, but run 3 reached 21.07 ms and run 7 reached 20.73 ms
+  (11.9% of frames over budget).
+- In both failing runs many enemies were aggroed in the open area, and both playtesters
+  reported the same drops.
+- Over all 177,268 frames (after the 5 s skip), the 3,211 over-budget frames spend
+  **15.5 ms in the shadow pass** (1.9 ms in normal frames), 4.0 ms in the world pass
+  (0.7 ms) and 2.2 ms in CPU/unprofiled work (0.9 ms).
+- So the cost of many animated enemies comes mainly from drawing them into the shadow
+  map, not from AI or physics. This is defect **D6**.
+- The single ~900 ms frame in 6 runs always falls in the last 2 s of the log, i.e. when
+  the window is closed. One frame per run doesn't affect p95, so these are excluded as
+  artefacts.
+
+**What this says about the method:**
+- 3 runs gave a confident-looking but wrong "pass". The confidence target in §2 is what
+  made the result worth repeating.
+- The between-run p95 SD (5.5 ms) is **not measurement noise**. It reflects how many
+  enemies were aggroed in each run, which a hand-played route doesn't control. That is why
+  the estimate grows to 510 runs.
+- The right fix is to **control the factor** (debug-spawn a fixed number of enemies, e.g.
+  0, 5 and 10, with G, and hold a fixed view), then measure each level separately. Adding
+  more uncontrolled runs won't help.
+- Run lengths of 63–123 s also show that the route wasn't followed strictly.
+
+## 4. What it would take to reach the remaining targets (4.4)
 
 | Gap | Action | Effort | Closes |
 |---|---|---|---|
-| G1, G2 | Wrap raylib input behind a small `Input` struct filled by the game, with a stub filled by tests. Then run `pistolSystem` / `collectorSystem` in a headless flecs + Jolt world, the same pattern as `test_physics` | ~1 day | Requirement coverage (FR-6 automated); wiring faults |
-| G2, G4 | A **replay mode**: record input per frame to a file and play it back deterministically (fixed dt, seeded RNG). That gives a scripted performance route and repeatable system tests | ~1–2 days | QA-1 confidence, S1–S6 automation |
-| G4 | 10 replayed runs each on the dev PC, a min-spec laptop (integrated GPU) and the browser build. Report p95 with a 95% CI; also profile the shadow pass | ~½ day once replay exists | QA-1 hardware + confidence |
-| G3 | Gate `enemySystem` on `gameIsPlaying()`, and add scenario tests for no damage during the intro or end | ~1 h | FR-5 fully |
-| G5, G7 | Linux CI job: build the libs, run `make test-san` and integration tests, and collect coverage with `llvm-cov` or gcov (gcc-compatible JoltC build) | ~½ day (LO5) | Game-system coverage, sanitizers |
-| G6 | Fault-injection test: link with `-Wl,--wrap=malloc` and a wrapper that fails on the n-th call | ~1 h | Arena OOM paths, mutant A6 |
-| G8 | Run a mutation tool such as Mull over the seams and compare its score with the hand-seeded one | ~½ day | Mutation-score credibility |
-| FR-6 | Extend the soak to the full `gameRestart` (once G1/G2 exist), with ≥ 300 cycles for the same 1% bound | ~1 h after G1 | FR-6 at system level |
-| G9 | Think-aloud playtest with 3–5 people and a short questionnaire | ~2 h | QR-1/2 |
-
-Given the time budget, I prioritised fixing the high-severity defects and the statistical
-analysis over G1/G2. The replay harness is the single change that would close the most
-gaps.
+| D6 | Reduce shadow cost under enemy load: skip enemies beyond a distance in the shadow pass, use a lower-detail shadow mesh, or cap active chasers. Then re-measure | ~0.5–1 day (design decision) | QA-1 threshold |
+| G4 | Re-measure QA-1 controlled by enemy count (0/5/10 enemies, fixed view, 5 runs each) | ~30 min | QA-1 confidence, per load level |
+| G4 | Repeat on a min-spec laptop and in the browser build | ~1 h, needs hardware | QA-1 hardware |
+| G7, G10 | Linux CI: unit tests, sanitizers and mutation on each push | LO5 | Sanitizers; regression safety |
+| U4, U5 | Low-timer cue (sound or pulsing bar), stronger hit flash, heal flash on pickup (U1), "hold to fire" hint (U2) | ~2–3 h | QR-2 |
+| G9 | Repeat the playtest with 1–3 more people (T1 timed), after the U-fixes | ~1 h | QR-1/2 confidence |
+| G1, G2 | Input abstraction + deterministic replay; ECS-level tests of `pistolSystem` / `collectorSystem`; scripted S1–S6 | ~2 days | Wiring faults, game-system coverage ≥ 70%, automated system tests. **Judged out of scope** for this project; the review in LO5 covers the call sites instead |
 
 ## 5. Portfolio draft — LO4 section
 
-> **4.1 Gaps.** `docs/LO4-evaluation.md` lists ten gaps, each with its consequence and a
-> remedy. The most significant:
-> - the wiring around the tested seams is untested, and there is no headless input, so
->   system tests are manual;
-> - performance was measured on one fast machine over a hand-played route;
-> - neither toolchain could produce coverage of real game systems;
-> - the new out-of-memory paths are untestable without fault injection;
-> - the sanitizers never ran, and there is no CI.
+> **4.1 Gaps.** `docs/LO4-evaluation.md` lists ten gaps, each with its consequence and
+> status. In a second round I closed the proportionate ones:
+> - G3: enemies gated to active play;
+> - G5: game-system coverage measured with llvm-cov;
+> - G6: out-of-memory paths tested by `malloc` fault injection;
+> - G8: systematic mutation operators.
+>
+> The ECS wiring and system-test automation (G1/G2) are kept as justified limitations,
+> mitigated by the LO5 review and scripted manual tests.
 >
 > **4.2 Targets.** Each target is set by risk and realism: 100% of feasible branches in the
-> seams, ≥ 70% line coverage of game systems, mutation score ≥ 90%, 6/6 FSM transitions,
-> 0 open high-severity defects, restart failure ≤ 1% (95% bound), p95 ≤ 16.7 ms on
-> min-spec hardware with a CI half-width ≤ 0.5 ms, and ≤ 40 MB download.
+> seams, ≥ 70% line coverage of game systems, mutation score ≥ 90% (hand-seeded and
+> systematic), 6/6 FSM transitions, 0 open high-severity defects, restart failure ≤ 1%
+> (95% bound), p95 ≤ 16.7 ms on min-spec hardware with a CI half-width ≤ 0.5 ms, and
+> ≤ 40 MB download.
 >
-> **4.3 Achieved vs. target.** Met:
-> - mutation 95.7% (97.8% excluding the equivalent mutant);
-> - FSM 6/6;
-> - 23 MB download;
-> - restart reliability ≤ 1% from 300 failure-free cycles (rule of three);
-> - the defect target, after fixing D1–D5 (the XFAIL tests turned XPASS and became
->   regression tests).
+> **4.3 Achieved vs. target.**
+> - **Defects:** all four fixed; the XFAIL tests turned XPASS and became regression tests.
+> - **Coverage:** seams at 100% of feasible branches. `physics.c` at 65% lines, just under
+>   the target; the misses are the ECS glue.
+> - **Mutation:** hand-seeded 97.9%. The systematic set first scored 79.2%, exposing my
+>   operator bias. After classifying 9 survivors as equivalent and adding 4 tests for real
+>   gaps, it reaches 90.1%.
+> - **Restart reliability:** ≤ 1% from 300 failure-free cycles.
+> - **QA-1:** 3 runs suggested a pass (p95 8.0 ms). The 10-run repeat **overturned it**:
+>   2 runs exceeded the budget (worst p95 21.07 ms) when many enemies were aggroed. Spike
+>   analysis puts 15.5 ms of those frames in the shadow pass (D6), and both playtesters saw
+>   the same drops.
+> - The p95 spread comes from an uncontrolled factor (enemy count), so I propose
+>   controlled per-load measurements rather than more runs.
+> - **Usability (n = 2):** QR-1 met (Q1 median 4.5); QR-2 not met (low timer 2.5, damage
+>   3.5). The playtest also found U1–U5 and the collider issue D7.
+> - **D3:** re-tested in play; the win now stays.
 >
-> QA-1 met its threshold (p95 8.0 ms) but **not** its confidence target: ± 1.62 ms from
-> 3 runs, where the between-run SD implies 10 runs are needed. Spike analysis attributes
-> the variance to a location-dependent shadow-pass cost.
->
-> **4.4 Closing the gaps.** The plan is prioritised with effort estimates. An input
-> abstraction plus a deterministic replay mode would automate the system tests and allow
-> scripted, repeated performance runs. A Linux CI job would add sanitizers and game-system
-> coverage. Malloc fault injection would cover the out-of-memory paths.
+> **4.4 Closing the gaps.** The remaining actions are prioritised with effort estimates:
+> - D6: reduce shadow cost under enemy load, then re-measure per load level;
+> - stronger timer and damage cues, then a re-playtest with more people;
+> - min-spec and browser runs;
+> - CI with sanitizers (LO5);
+> - (out of scope) an input/replay harness for automated system tests.
