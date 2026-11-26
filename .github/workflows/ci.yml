@@ -1,4 +1,4 @@
-# CI pipeline (LO5, docs/LO5-review-ci.md §2-§4)
+# CI pipeline (LO5, docs/LO5-review-ci.md sections 2-4)
 # Stages: build + unit tests -> sanitizers (ASan/UBSan) -> mutation gate.
 # Each stage is a separate job, so a failing run shows which quality check broke.
 # Not automated here: performance (needs a GPU and fixed hardware), playtests

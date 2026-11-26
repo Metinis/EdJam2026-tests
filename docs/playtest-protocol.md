@@ -2,7 +2,7 @@
 
 A short, repeatable usability session for the qualitative requirements in
 [LO1-requirements.md](LO1-requirements.md). It addresses LO4 gap G9. One session takes
-about 10 minutes per participant. **Target: 3–5 participants** who have not played the
+about 10 minutes per participant. **Target: 3-5 participants** who have not played the
 game.
 
 ## Setup
@@ -23,7 +23,7 @@ game.
    - Moments of confusion (quote them).
 4. Ask the questionnaire.
 
-## Questionnaire (1 = strongly disagree … 5 = strongly agree)
+## Questionnaire (1 = strongly disagree ... 5 = strongly agree)
 | # | Statement | Requirement |
 |---|---|---|
 | Q1 | I understood what I had to do without being told. | QR-1 |
@@ -36,8 +36,8 @@ game.
 Free text: *"What was the most confusing moment?"*
 
 ## Pass criteria
-- **QR-1:** median T1 ≤ 60 s, and median Q1 ≥ 4.
-- **QR-2:** median Q3, Q4 and Q5 ≥ 4, and every participant could say why the round ended.
+- **QR-1:** median T1 <= 60 s, and median Q1 >= 4.
+- **QR-2:** median Q3, Q4 and Q5 >= 4, and every participant could say why the round ended.
 
 ## Results (2 participants)
 T1 was not timed with a stopwatch. Both participants started collecting on purpose almost
@@ -63,21 +63,21 @@ immediately, because the player spawns facing a cigarette, so T1 was clearly wel
 | Low timer often noticed too late (Q4 2 and 3) | QR-2 | U4 |
 | Damage noticed only moderately (Q3 4 and 3) | QR-2 | U5 |
 | Frames drop in the open area when many enemies are aggroed | QA-1 | D6 (matches S6b) |
-| Mesh colliders imperfect on some edges | — | D7 |
+| Mesh colliders imperfect on some edges | - | D7 |
 
 ### Verdict
-- **QR-1: met (indicative).** Median Q1 is 4.5 (≥ 4). T1 was observed as quick but not
+- **QR-1: met (small sample).** Median Q1 is 4.5 (>= 4). T1 was observed as quick but not
   timed. Secondary mechanics (hold-to-fire, bunny-hopping, healing) are less discoverable.
-  QR-1 only asks about the goal, but these findings are recorded as U1–U3.
+  QR-1 only asks about the goal, but these findings are recorded as U1-U3.
 - **QR-2: not met.** The messages and vignette work (Q5 = 5), and both players understood
   why each round ended. But **Q3 (damage) median 3.5 and Q4 (low timer) median 2.5 are
   below 4.** The most useful fix is a stronger low-timer cue, such as a sound or a pulsing
   bar.
 
 **Limitations:**
-- This is a small, informal convenience sample: **n = 2**, below the 3–5 target, with one
+- This is a small, informal convenience sample: **n = 2**, below the 3-5 target, with one
   facilitator, and T1 was not timed.
-- A median of two scores is just their mean. The results are indicative, not
+- A median of two scores is their mean. The results are a rough guide, not
   statistically representative.
 - They are still useful because they found five usability issues and confirmed D6
   independently of the frame logs.
