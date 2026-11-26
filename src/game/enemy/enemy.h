@@ -4,14 +4,9 @@
 #include "types.h"
 #include <flecs.h>
 
-extern ECS_COMPONENT_DECLARE(EnemyComp);
+#include "enemy/enemy_fsm.h"
 
-typedef enum EnemyState {
-    ENEMY_IDLE,
-    ENEMY_CHASE,
-    ENEMY_ATTACK,
-    ENEMY_HURT,
-} EnemyState;
+extern ECS_COMPONENT_DECLARE(EnemyComp);
 
 typedef struct EnemyComp {
     EnemyState state;

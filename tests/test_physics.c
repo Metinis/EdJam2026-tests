@@ -1,0 +1,161 @@
+// Integration tests: our physics wrapper (src/game/core/physics.c) + the real
+// Jolt engine + the arena allocator. Requirements FR-4 (pickup reach), FR-10
+// (stability under frame-time spikes) and FR-6 (repeated create/destroy, as on
+// every game restart). Needs `make libs`; run with `make test-integration`.
+#include "core/game.h"
+#include "core/physics.h"
+#include "global.h"
+#include "test.h"
+
+// physics.c's ECS glue references these; the tests drive the API directly.
+StateCtx g_Ctx;
+ECS_COMPONENT_DECLARE(TransformComp);
+
+#define REACH        1.5f // COLLECTOR_REACH in player/collector.c
+#define CIG_RADIUS   0.5f // sensor radius in items/cigarette.c
+#define STEP         (1.0f / 60.0f)
+
+static Arena A;
+static Physics* P;
+
+static void setUp(void) {
+    A = arena_create();
+    P = physicsCreate(&A);
+}
+static void tearDown(void) {
+    physicsDestroy(P);
+    arena_free(&A);
+}
+
+static BodyHandle addCigarette(Vector3 pos, u64 userData) {
+    PhysBodyDesc d = physicsBodyDescDefault();
+    d.shape = physShapeSphere(CIG_RADIUS);
+    d.position = pos;
+    d.motion = PHYS_STATIC;
+    d.isSensor = true;
+    d.userData = userData;
+    return physicsAddBody(P, &d);
+}
+
+static PhysRayRes lookForward(f32 reach, BodyHandle ignore) {
+    return physicsRaycast(P, (Vector3){0, 0, 0}, (Vector3){0, 0, -1}, reach, ignore);
+}
+
+// --- FR-4: pickup reach (boundary values on the distance to the sensor surface) ---
+TEST(pickup_ray_hits_cigarette_within_reach) {
+    setUp();
+    BodyHandle cig = addCigarette((Vector3){0, 0, -1.0f}, 42);
+    PhysRayRes r = lookForward(REACH, PHYS_INVALID_BODY);
+    CHECK(r.hit);
+    CHECK_EQ_INT(r.body, cig);
+    CHECK_NEAR(r.distance, 1.0f - CIG_RADIUS, 0.01);
+    tearDown();
+}
+TEST(pickup_reach_boundary) {
+    // Surface just inside reach (1.45 m) is hit; just outside (1.55 m) is not.
+    setUp();
+    addCigarette((Vector3){0, 0, -(REACH - 0.05f + CIG_RADIUS)}, 1);
+    CHECK(lookForward(REACH, PHYS_INVALID_BODY).hit);
+    tearDown();
+
+    setUp();
+    addCigarette((Vector3){0, 0, -(REACH + 0.05f + CIG_RADIUS)}, 1);
+    CHECK(!lookForward(REACH, PHYS_INVALID_BODY).hit);
+    tearDown();
+}
+TEST(user_data_maps_body_back_to_entity) {
+    setUp();
+    u64 entity = 0x1234567890ull;
+    BodyHandle cig = addCigarette((Vector3){0, 0, -1.0f}, entity);
+    CHECK(physicsGetUserData(P, cig) == entity);
+    PhysRayRes r = lookForward(REACH, PHYS_INVALID_BODY);
+    CHECK(r.hit && physicsGetUserData(P, r.body) == entity);
+    tearDown();
+}
+TEST(ray_ignores_the_casting_body) {
+    // The player's own capsule surrounds the ray origin; without the ignore
+    // handle the ray would stop on the player instead of the cigarette.
+    setUp();
+    PhysBodyDesc d = physicsBodyDescDefault();
+    d.shape = physShapeCapsule(0.4f, 0.5f);
+    d.motion = PHYS_KINEMATIC;
+    BodyHandle self = physicsAddBody(P, &d);
+    BodyHandle cig = addCigarette((Vector3){0, 0, -1.0f}, 7);
+
+    PhysRayRes withIgnore = lookForward(REACH, self);
+    CHECK(withIgnore.hit && withIgnore.body == cig);
+    PhysRayRes without = lookForward(REACH, PHYS_INVALID_BODY);
+    CHECK(without.hit && without.body == self);
+    tearDown();
+}
+
+// --- Physics stepping -------------------------------------------------------------
+TEST(dropped_sphere_comes_to_rest_on_floor) {
+    setUp();
+    physicsAddFloor(P, (Vector3){0, -0.5f, 0}, (Vector3){10, 0.5f, 10});
+    BodyHandle ball = physicsAddSphere(P, (Vector3){0, 5, 0}, 0.5f);
+    for (int i = 0; i < 180; ++i) physicsStep(P, STEP); // 3 s
+    CHECK_NEAR(physicsGetPosition(P, ball).y, 0.5f, 0.05);
+    tearDown();
+}
+TEST(fr10_large_frame_spike_is_clamped) {
+    // A 1 s hitch must run at most 0.25 s of simulation (15 fixed steps).
+    setUp();
+    int before = physicsGetStepsThisFrame(P);
+    physicsStep(P, 1.0f);
+    int steps = physicsGetStepsThisFrame(P) - before;
+    CHECK(steps >= 14 && steps <= 15);
+    tearDown();
+}
+TEST(fr10_spikes_do_not_tunnel_through_floor) {
+    // Repeated hitches while a body falls fast onto a 1 m thick floor.
+    setUp();
+    physicsAddFloor(P, (Vector3){0, -0.5f, 0}, (Vector3){10, 0.5f, 10});
+    BodyHandle ball = physicsAddSphere(P, (Vector3){0, 20, 0}, 0.5f);
+    physicsSetVelocity(P, ball, (Vector3){0, -40, 0});
+    f32 minY = 1e9f;
+    for (int i = 0; i < 20; ++i) {
+        physicsStep(P, i % 2 ? 1.0f : 0.25f);
+        f32 y = physicsGetPosition(P, ball).y;
+        minY = y < minY ? y : minY;
+    }
+    CHECK(minY > 0.0f); // never ended up inside/below the floor
+    tearDown();
+}
+// "Steps this frame" is used by updatePhysicsECS to decide whether to advance the
+// interpolation window. It is never reset, so after the first step every frame
+// looks like a step frame (render interpolation breaks at > 60 FPS).
+TEST(steps_this_frame_resets_when_no_step_runs) {
+    setUp();
+    physicsStep(P, STEP);         // one fixed step runs
+    physicsStep(P, STEP / 4.0f);  // 240 Hz frame: not enough time for a step
+    CHECK_EQ_INT(physicsGetStepsThisFrame(P), 0);
+    tearDown();
+}
+
+// --- FR-6: repeated world creation/destruction (every restart does this) ---------
+TEST(fr6_physics_survives_repeated_restarts) {
+    for (int i = 0; i < 25; ++i) {
+        setUp();
+        CHECK(P != NULL);
+        addCigarette((Vector3){0, 0, -1}, (u64)i);
+        CHECK(lookForward(REACH, PHYS_INVALID_BODY).hit);
+        physicsStep(P, STEP);
+        tearDown();
+    }
+}
+
+int main(void) {
+    printf("== physics (integration, Jolt) ==\n");
+    RUN(pickup_ray_hits_cigarette_within_reach);
+    RUN(pickup_reach_boundary);
+    RUN(user_data_maps_body_back_to_entity);
+    RUN(ray_ignores_the_casting_body);
+    RUN(dropped_sphere_comes_to_rest_on_floor);
+    RUN(fr10_large_frame_spike_is_clamped);
+    RUN(fr10_spikes_do_not_tunnel_through_floor);
+    RUN_XFAIL(steps_this_frame_resets_when_no_step_runs,
+              "stepsThisFrame never reset; interpolation breaks above 60 FPS");
+    RUN(fr6_physics_survives_repeated_restarts);
+    return TEST_SUMMARY();
+}

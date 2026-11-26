@@ -3,6 +3,16 @@ Lines executed:100.00% of 35
 Branches executed:100.00% of 14
 Taken at least once:85.71% of 14
 Calls executed:66.67% of 3
+File 'src/game/player/collector_logic.c'
+Lines executed:100.00% of 12
+Branches executed:100.00% of 4
+Taken at least once:100.00% of 4
+No calls
+File 'src/game/enemy/enemy_fsm.c'
+Lines executed:94.12% of 17
+Branches executed:100.00% of 20
+Taken at least once:95.00% of 20
+No calls
 File 'src/game/core/outcome.c'
 Lines executed:100.00% of 6
 Branches executed:100.00% of 8

@@ -81,6 +81,18 @@ TEST(random_sizes_keep_their_contents) {
     arena_free(&a);
 }
 
+// Added after mutation analysis (mutant A1 survived): an allocation that exactly
+// fills the remaining space must reuse the current region, not open a new one.
+TEST(exact_fit_reuses_current_region) {
+    Arena a = arena_create();
+    arena_alloc(&a, REGION_CAP - 96);
+    arena_alloc(&a, 96); // fills the 4 KB region exactly
+    int regions = 0;
+    for (Region* r = a.begin; r; r = r->next) regions++;
+    CHECK_EQ_INT(regions, 1);
+    arena_free(&a);
+}
+
 TEST(free_resets_arena_and_allows_reuse) {
     Arena a = arena_create();
     arena_alloc(&a, 64);
@@ -115,6 +127,7 @@ int main(void) {
     RUN(alloc_at_and_above_region_capacity);
     RUN(spill_into_new_regions_preserves_data);
     RUN(random_sizes_keep_their_contents);
+    RUN(exact_fit_reuses_current_region);
     RUN(free_resets_arena_and_allows_reuse);
     RUN(zero_size_alloc_is_safe);
     RUN_XFAIL(allocations_are_pointer_aligned, "arena_alloc does not align");

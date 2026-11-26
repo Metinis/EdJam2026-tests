@@ -1,4 +1,5 @@
 #include "player/collector.h"
+#include "player/collector_logic.h"
 #include "character/health.h"
 #include "core/camera.h"
 #include "core/game.h"
@@ -62,27 +63,22 @@ void collectorSystem(ecs_iter_t* it) {
 
     for (int i = 0; i < it->count; ++i) {
         bool smoking = ecs_has(it->world, it->entities[i], SmokingComp);
-        if (gameIsPlaying(&g_Ctx.game) && !smoking && !g_Ctx.game.timerPaused) {
-            collector[i].timer -= dt;
-            if (collector[i].timer <= 0.0f) {
-                collector[i].timer = 0.0f;
-                HealthComp* hc = ecs_get_mut(it->world, it->entities[i], HealthComp);
-                if (hc) {
-                    hc->health = 0.0f;
-                }
+        bool active = gameIsPlaying(&g_Ctx.game) && !smoking && !g_Ctx.game.timerPaused;
+        if (collectorTick(&collector[i], active, dt)) {
+            HealthComp* hc = ecs_get_mut(it->world, it->entities[i], HealthComp);
+            if (hc) {
+                hc->health = 0.0f;
             }
         }
 
         if (IsKeyPressed(KEY_E) && tryPickup(it, &cam[i], phys[i].body)) {
-            collector[i].cigarettes++;
-            collector[i].timer = CIGARETTE_TIME_LIMIT;
+            collectorOnPickup(&collector[i]);
             smokingStart(it->stage, it->entities[i]);
             withdrawalOnSmoke();
             healthHeal(it->world, it->entities[i], CIGARETTE_HEAL);
         }
 
         f32 timerFrac = collector[i].timer / CIGARETTE_TIME_LIMIT;
-        bool active = gameIsPlaying(&g_Ctx.game) && !smoking && !g_Ctx.game.timerPaused;
         withdrawalUpdate(timerFrac, active, dt);
         drawPush(PASS_HUD, drawCigTimerCb, &timerFrac, sizeof timerFrac);
         drawPush(PASS_HUD, drawCigarettesCb, &collector[i].cigarettes,

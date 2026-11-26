@@ -30,9 +30,6 @@ static const CharacterShape ENEMY_SHAPE = {
 
 #define ENEMY_SIGHT_RANGE     35.0f
 #define ENEMY_SIGHT_INTERVAL  0.2f
-#define ENEMY_LOSE_SIGHT_TIME 6.0f
-#define ENEMY_ATTACK_RANGE    2.2f
-#define ENEMY_ATTACK_HEIGHT   1.2f
 #define ENEMY_ATTACK_HIT_AT   0.55f
 #define ENEMY_ATTACK_DAMAGE   25.0f
 #define ENEMY_ATTACK_SPEED    2.3f
@@ -126,8 +123,9 @@ void enemyOnShot(ecs_world_t* world, ecs_entity_t e, f32 damage) {
     }
 
     ec->lostSightTimer = 0.0f;
-    if (ec->state == ENEMY_IDLE) {
-        enterState(ec, anim, ENEMY_CHASE);
+    EnemyState next = enemyStateOnShot(ec->state);
+    if (next != ec->state) {
+        enterState(ec, anim, next);
     }
 }
 
@@ -205,22 +203,15 @@ static void updateAI(ecs_world_t* world, EnemyComp* ec, EnemyAnimComp* anim, Bod
     f32 dist = Vector3Length(toPlayer);
     Vector3 dir = dist > 1e-4f ? Vector3Scale(toPlayer, 1.0f / dist) : Vector3Zero();
 
+    // Behaviour for the current state...
     switch (ec->state) {
     case ENEMY_IDLE:
         steer(body, Vector3Zero(), dt);
-        if (ec->canSeePlayer) {
-            enterState(ec, anim, ENEMY_HURT);
-        }
         break;
 
     case ENEMY_CHASE:
         turnTowards(ec, dir, dt);
         steer(body, Vector3Scale(dir, ENEMY_SPEED), dt);
-        if (dist < ENEMY_ATTACK_RANGE && dy < ENEMY_ATTACK_HEIGHT) {
-            enterState(ec, anim, ENEMY_ATTACK);
-        } else if (ec->lostSightTimer > ENEMY_LOSE_SIGHT_TIME) {
-            enterState(ec, anim, ENEMY_IDLE);
-        }
         break;
 
     case ENEMY_ATTACK:
@@ -228,22 +219,29 @@ static void updateAI(ecs_world_t* world, EnemyComp* ec, EnemyAnimComp* anim, Bod
         steer(body, Vector3Zero(), dt);
         if (!ec->attackHit && enemyAnimProgress(anim) >= ENEMY_ATTACK_HIT_AT) {
             ec->attackHit = true;
-            if (dist < ENEMY_ATTACK_RANGE * 1.25f && dy < ENEMY_ATTACK_HEIGHT) {
+            if (enemyAttackLands(dist, dy)) {
                 healthDamage(world, player->entity, ENEMY_ATTACK_DAMAGE);
             }
-        }
-        if (anim->done) {
-            enterState(ec, anim, ENEMY_CHASE);
         }
         break;
 
     case ENEMY_HURT:
         turnTowards(ec, dir, dt);
         steer(body, Vector3Zero(), dt);
-        if (anim->done) {
-            enterState(ec, anim, ENEMY_CHASE);
-        }
         break;
+    }
+
+    // ...then the transition (rules in enemy_fsm.c).
+    EnemySenses senses = {
+        .canSee = ec->canSeePlayer,
+        .dist = dist,
+        .dy = dy,
+        .lostSightTimer = ec->lostSightTimer,
+        .animDone = anim->done,
+    };
+    EnemyState next = enemyNextState(ec->state, senses);
+    if (next != ec->state) {
+        enterState(ec, anim, next);
     }
 }
 

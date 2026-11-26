@@ -1,0 +1,196 @@
+# LO3 — Testing Techniques, Adequacy, Results and Evaluation
+
+This document reports what was actually tested against the plan in
+[LO2-test-plan.md](LO2-test-plan.md), using the requirements in
+[LO1-requirements.md](LO1-requirements.md). Every number here comes from these commands,
+run from the repo root:
+
+| Command | What it runs | Needs |
+|---|---|---|
+| `make test` | 8 unit suites (78 tests) | a C compiler only |
+| `make test-integration` | physics wrapper + real Jolt engine (9 tests) | `make libs` |
+| `make coverage` | the unit suites under gcov → `bin/coverage.txt` ([snapshot](coverage.txt)) | gcc |
+| `make mutation` | 42 seeded faults → `bin/mutation.txt` ([snapshot](mutation.txt)) | Python 3 |
+
+## 1. Range of techniques: planned vs. implemented (3.1)
+
+| Technique | Why it fits here | Applied to | Planned in LO2? | Status |
+|---|---|---|---|---|
+| **Equivalence partitioning + boundary values** | Rules are numeric thresholds and clamps, where off-by-one and `>`/`>=` faults live | FR-1 health, FR-3 stages, FR-5 timer expiry, FR-7 guards, FR-4 reach | Yes | Done |
+| **Decision table** | The pistol's behaviour depends on combinations of 6 conditions | FR-2 (11 rules) | Yes | Done |
+| **State-transition testing** | Enemy behaviour is an explicit FSM; transition coverage is a natural adequacy measure | FR-7 (6/6 transitions, self-loops, a full sequence) | Yes (integration) | Done at **unit** level via the `enemy_fsm.c` seam; cheaper and deterministic |
+| **Property-based / randomised (fixed seed)** | The input space is large; invariants are easier to state than examples | FR-9 (500 random sizes), FR-3 monotonicity sweep, FR-2 ammo conservation (100 k frames) | Partly | Done |
+| **Scenario / negative testing** | Safety is about forbidden sequences | FR-5 "win, then hit" | Yes | Unit: done (XFAIL). System: checklist §4 |
+| **Static data checks** | The level is data pasted from a debug tool | FR-8 | Yes | Done |
+| **Integration testing with the real engine** | Pickups and hits rely on Jolt raycasts and stepping, which mocks can't show | FR-4 reach, FR-10 spikes, FR-6 repeated create/destroy | Yes | **Done**, and found a defect (D5) |
+| **Timing tests with injected dt** | Frame-rate independence can't be checked by playing | QA-4 at 30/60/144/240 FPS | Yes | Done |
+| **Mutation analysis** (fault-based) | Coverage shows code ran; mutants show whether tests would *notice* a fault | All 8 unit-tested files | No: added as an adequacy criterion | Done |
+| **Manual system tests** | The whole loop (input → ECS → render → restart) has no automated oracle | FR-5, FR-6, QA-4 | Yes | Checklist §4 |
+| **Performance measurement** | QA-1 is a statistical property of frame times | QA-1 | Yes | Instrumented; 1 smoke run (LO2). Repeated runs: §4 |
+| Exploratory playtesting | QR-1/2 usability | QR-* | Yes | **Not done** (time). See §5 |
+
+**Differences from the plan:**
+- FR-4 and FR-7 moved down a level. Each got a pure seam (`collector_logic.c`,
+  `enemy_fsm.c`), so their *rules* are now unit tested. The engine-dependent half of FR-4
+  (raycast reach) is integration tested.
+- Mutation analysis was added because structural coverage alone couldn't tell strong tests
+  from weak ones: several seams were already at 100% branch coverage.
+
+## 2. Adequacy criteria (3.2)
+
+| Criterion | Applies to | Why it relates to the requirement | Target |
+|---|---|---|---|
+| **Requirement coverage** | All FR/QA | Each requirement must be exercised by at least one test, or explicitly deferred | All FRs except deferred ones |
+| **Boundary coverage** | EP/BVA suites | Each threshold in the spec is tested at value − ε, value and value + ε | Every boundary |
+| **Decision-table rule coverage** | FR-2 | Every combination that changes behaviour has a row | 11/11 rules |
+| **Transition coverage** | FR-7 | Every FSM edge fires at least once; self-loops checked | 6/6 transitions |
+| **Line + branch coverage** (gcov) | Unit-tested files | Code that never runs can't be judged by any oracle. Infeasible branches are excluded with a justification | 100% of *feasible* branches in the seams |
+| **Mutation score** | Unit-tested files | Measures whether the oracles *detect* typical faults (relational flips, deleted statements, wrong constants). Equivalent mutants are excluded | ≥ 90% |
+| **Defect yield** | Whole process | Defects found per technique: which techniques earn their cost | Reported, no target |
+
+## 3. Results (3.3)
+
+### 3.1 Test runs
+
+| Suite | Level | Technique | Pass | XFAIL (known defect) |
+|---|---|---|---|---|
+| `test_arena` | Unit | BVA, randomised | 8 | 1 (D1) |
+| `test_health` | Unit + flecs | EP/BVA | 10 | 1 (D2) |
+| `test_withdrawal` | Unit | BVA, property | 7 | 0 |
+| `test_pistol` | Unit | Decision table, property, timing | 14 | 0 |
+| `test_game_outcome` | Unit | Decision table, scenario | 5 | 1 (D3) |
+| `test_map_layout` | Unit (data) | Static checks | 5 | 0 |
+| `test_collector` | Unit | EP/BVA | 9 | 0 |
+| `test_enemy_fsm` | Unit | State transition, BVA | 17 | 0 |
+| `test_physics` | **Integration (Jolt)** | BVA, stress, repetition | 8 | 1 (D5) |
+| **Total** | | | **83** | **4** |
+
+### 3.2 Coverage and mutation (unit-tested files)
+
+| File | Lines | Branches taken | Mutants killed | Notes |
+|---|---|---|---|---|
+| `weapons/pistol_logic.c` | 100% | 100% | 10/11 | Survivor P10 is equivalent (below) |
+| `enemy/enemy_fsm.c` | 94.1% | 95.0% | 8/8 | Uncovered: the `return s;` after an exhaustive `switch` (unreachable) |
+| `player/collector_logic.c` | 100% | 100% | 5/5 | |
+| `player/withdrawal_stage.c` | 100% | 100% | 4/4 | |
+| `core/outcome.c` | 100% | 100% | 4/4 | |
+| `core/map_spawns.c` | 100% | 100% | — | Data only |
+| `memory/arena.c` | 100% | 85.7% | 5/5 | The 2 untaken branches are infeasible (LO2 §6) |
+| `character/health.c` | 45.7% | 58.3% | 5/5 | Uncovered code is the stubbed HUD drawing |
+| **Total** | | | **41/42 = 97.6%** (first run: 40/42 = 95.2%) | |
+
+### 3.3 Defects found (yield)
+
+| ID | Defect | Found by | Level | Status |
+|---|---|---|---|---|
+| D1 | `arena_alloc` returns misaligned pointers after odd-sized allocations (UB for any type larger than a byte) | Unit, property/BVA | Unit | Open (XFAIL) |
+| D2 | `healthDamage` with negative damage heals past `maxHealth` | Unit, EP (invalid partition) | Unit | Open: spec question (XFAIL) |
+| D3 | The game outcome is re-evaluated every frame and death is checked first, so a win can turn into "YOU DIED" | Inspection (LO1), then unit scenario, then system test S3 | Unit + system | Open (XFAIL); **confirmed in play (S3)** |
+| D4 | The profiler section tables missed `PASS_VIEWMODEL`, so the F2 report passed `NULL` to `%s` | Instrumentation smoke run | System | **Fixed** (LO2) |
+| D5 | `physicsGetStepsThisFrame` is never reset, so after the first step every frame looks like a step frame. The render interpolation in `updatePhysicsECS` collapses above 60 FPS (likely visible as jitter on the 240 Hz test machine) | Integration test with Jolt | Integration | Open (XFAIL); 1-line fix proposed |
+| — | Test gap: an exact-fit allocation could open a new region unnoticed | Mutation (A1 survived) | — | **Test added**; A1 now killed |
+
+**Yield by technique:**
+
+| Technique | Tests | Defects found |
+|---|---|---|
+| Integration with Jolt | 9 | 1 |
+| Instrumentation smoke run | 1 | 1 |
+| Unit tests (all unit-level techniques) | 78 | 2 (D1, D2), plus confirmed D3 (found by inspection) |
+| Mutation | — | 1 test-suite gap |
+
+The cheapest techniques per defect were the ones run against the *real* engine and the
+*real* game. The pure unit tests mainly bring regression safety and confidence in the
+rules rather than new defects.
+
+## 4. System-level checks (manual)
+
+Run `make MSYSTEM=UCRT64 && bin/game`. Debug keys: **H** spawns a cigarette where you aim,
+**G** spawns an enemy, **F1** opens the panel (AI off / timer pause).
+
+| # | Req | Steps | Expected | Actual | Result |
+|---|---|---|---|---|---|
+| S1 | FR-6 | Collect 13 cigarettes (H + E), wait for the end screen | "YOU WIN", then a restart at 100 HP, 0/13, full timer | Win screen shown, game restarted at 100 HP, 0/13, full timer | Pass |
+| S2 | FR-6 | Let an enemy kill you | "YOU DIED", then a restart in about 3 s at 100 HP, 0/13 | Death screen shown, restart after ~3 s at 100 HP, 0/13 | Pass |
+| S3 | FR-5 | Spawn 2 enemies next to you (G), then collect the 13th cigarette while they attack | Should stay "YOU WIN" (D3 predicts it flips to "YOU DIED") | Result flipped from "YOU WIN" to "YOU DIED" when an enemy hit landed after the 13th pickup | **Fail: D3 confirmed at system level** |
+| S4 | FR-5 | Watch the timer bar during the intro title and while the smoking animation plays | Bar does not move | Timer bar did not move during the intro or while smoking | Pass |
+| S5 | QA-4 | Hold fire on a full magazine and time it | 13 shots in about 2.6 s, then auto-reload | Fire rate and auto-reload as expected | Pass |
+| S6 | QA-1 | `FRAME_LOG=perf/runN.csv bin/game`, the same 60 s route, 3 times; summarise with `python tools/frame_stats.py perf/run*.csv` | Mean ≤ 16.7 ms and p95 ≤ 16.7 ms in every run | 3 runs (75 s, 38 s, 104 s; 44,530 frames after a 5 s skip). Mean 4.99 ms (95% CI ± 0.93), p95 8.00 ms (95% CI ± 1.62); worst run p95 8.67 ms, max frame 26.4 ms (1 frame over budget, 0.01%) | Pass (on the 240 Hz dev machine) |
+
+## 5. Evaluation of the results (3.4)
+
+- **The rule logic is strongly tested.**
+  - All seams reach 100% of feasible branches.
+  - Mutation analysis kills 41 of 42 seeded faults.
+  - The one survivor (P10, "cooldown not clamped at 0") is an **equivalent mutant**. The
+    cooldown is only ever compared with `<= 0`, so a negative value behaves exactly like 0,
+    and no test *could* kill it without testing an implementation detail.
+  - This is stronger evidence than coverage alone. Before mutation, `arena.c` showed 100%
+    line coverage while mutant A1 still survived.
+- **Coverage and mutation results only cover the seams, not the wiring.** These numbers
+  are for the extracted functions. The systems that call them (`pistolSystem`,
+  `collectorSystem`, `updateAI`) are covered only by the system checklist and by review
+  (LO5). A fault such as passing the wrong flag into `pistolTick` would not be caught by
+  any automated test.
+- **The integration level paid off.** Only 9 tests ran against the real engine, yet they
+  found D5, which no unit test could reveal because it lives in state that persists across
+  calls. This argues for more integration tests (e.g. `collectorSystem` with stubbed
+  input) over more unit tests.
+- **Known defects are kept visible, not hidden.** The four open defects are XFAIL tests,
+  so they are documented and run on every build. Fixing one turns its test into XPASS,
+  which fails the build until the XFAIL marker is removed, so the record stays accurate.
+- **How the tests evolved:**
+  - LO1: 2 suites, 19 tests.
+  - LO2: 6 suites, plus seams.
+  - LO3: 9 suites, 87 tests. Integration and mutation were added, and a test was added in
+    response to a surviving mutant.
+  - Code changed alongside: 6 seams extracted and 1 defect fixed (D4).
+- **Weaknesses:**
+  - **QA-1 evidence is limited.** S6 met the target with a lot of headroom (p95 8.0 ms against a 16.7 ms budget). But:
+    - The runs were different lengths (38–104 s instead of 60 s) and followed a manually played route, so the CI is wide (± 1.62 ms on p95).
+    - It was one machine with a 240 Hz display.
+    - Gameplay cost about 0.8 ms per frame more than the idle smoke run (4.99 vs 4.18 ms mean). The single 26.4 ms spike in run 2 was not investigated.
+    - The results say nothing about the modest hardware or browser (web build) that the web-player stakeholder uses.
+  - The system level is manual and small (§4).
+  - QA-1 still has only one smoke run, with no repeated-run statistics yet; that is LO4.
+  - Usability (QR-*) was not tested.
+  - The mutation operators were written by hand. That makes them cheap, but the operator
+    set reflects my own expectation of likely faults.
+  - D5's player-visible effect (jitter at high refresh rates) is inferred from the code
+    path, not yet observed.
+
+## 6. Portfolio draft — LO3 section
+
+> **3.1 Range of techniques.** I applied ten techniques, each matched to the shape of the
+> requirement:
+> - EP/BVA on thresholds and clamps (health, withdrawal stages, timer expiry, enemy guards,
+>   pickup reach);
+> - a decision table for the pistol;
+> - state-transition testing of the enemy FSM;
+> - fixed-seed randomised and property tests (allocator, monotonicity, ammo conservation);
+> - static data checks on the level;
+> - a scenario test for the win/death safety rule;
+> - injected-dt timing tests;
+> - integration tests against the real Jolt engine;
+> - mutation analysis;
+> - a manual system checklist.
+>
+> Compared with the plan, FR-4 and FR-7 were moved to unit level through new seams, and
+> mutation analysis was added (`docs/LO3-results.md` §1).
+>
+> **3.2 Evaluation criteria.** Each technique has its own adequacy criterion: every
+> boundary at ± ε, every decision-table rule, 6/6 FSM transitions, 100% of feasible
+> branches (with the infeasible ones justified), a mutation score of at least 90%,
+> requirement coverage, and defect yield per technique.
+>
+> **3.3 Results.** 87 tests run (83 pass, and 4 are expected failures documenting open
+> defects). The seams reach 100% feasible branch coverage, and mutation kills 41 of 42
+> faults. Five defects were found: misaligned allocations; negative damage healing; a win
+> turning into a death; a NULL profiler label (fixed); and a physics step counter that is
+> never reset, which breaks render interpolation above 60 FPS.
+>
+> **3.4 Evaluation.** Mutation analysis exposed a test gap that 100% line coverage did not
+> (a test was added, raising the score from 95.2% to 97.6%), and the one survivor is shown
+> to be equivalent. Integration tests had the best yield (1 defect in 9 tests) because
+> they exercise state that persists across calls. The main remaining weakness is that the
+> system wiring around the seams is checked only manually.

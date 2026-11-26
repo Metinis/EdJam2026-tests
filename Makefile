@@ -70,7 +70,7 @@ WEB_LDFLAGS += --exclude-file resources/models/fps_pistol_animations.glb
 WEB_LDFLAGS += --exclude-file resources/models/game-map.glb
 WEB_LDFLAGS += --shell-file src/shell.html
 
-.PHONY: all clean run libs dirs fmt test coverage test-san web web-libs web-serve web-clean web-zip
+.PHONY: all clean run libs dirs fmt test coverage test-san test-integration mutation web web-libs web-serve web-clean web-zip
 
 all: dirs libs game
 
@@ -148,7 +148,7 @@ web-clean:
 # single-file distribution and raylib/render calls are link-time stubs
 # (tests/stubs_render.c), so no window, GPU or `make libs` is needed.
 
-TESTS = arena health withdrawal pistol game_outcome map_layout
+TESTS = arena health withdrawal pistol game_outcome map_layout collector enemy_fsm
 
 # Sources each test links against (besides tests/test_<name>.c)
 test_arena_SRC        = src/memory/arena.c
@@ -158,6 +158,8 @@ test_withdrawal_SRC   = src/game/player/withdrawal_stage.c
 test_pistol_SRC       = src/game/weapons/pistol_logic.c
 test_game_outcome_SRC = src/game/core/outcome.c
 test_map_layout_SRC   = src/game/core/map_spawns.c
+test_collector_SRC    = src/game/player/collector_logic.c
+test_enemy_fsm_SRC    = src/game/enemy/enemy_fsm.c
 
 TEST_OUT    ?= $(BIN)/tests
 TEST_CC     ?= $(CC)
@@ -196,6 +198,33 @@ coverage:
 	@gcov -b -n $(COV_OUT)/*.gcno 2>/dev/null \
 		| grep -A4 "^File 'src/.*\.c'" | grep -v '^--$$' > $(BIN)/coverage.txt
 	@echo; echo "== coverage (src/ files linked into tests) =="; cat $(BIN)/coverage.txt
+
+# Integration tests run against the real engine libraries, so they need
+# `make libs` first. They are kept out of `make test` so the unit suite stays
+# dependency-free (fast, and runnable in CI without building Jolt/raylib).
+INTEG_OUT = $(BIN)/tests-integration
+# LDFLAGS already carries PLATFORM_LIBS when MSYSTEM/uname is recognised;
+# otherwise (e.g. a MINGW64 shell) fall back to the Windows libs.
+INTEG_LIBS =
+ifeq ($(strip $(PLATFORM_LIBS)),)
+ifneq ($(findstring _NT,$(UNAME_S)),)
+    INTEG_LIBS = -lopengl32 -lgdi32 -lwinmm -lws2_32 -ldbghelp
+endif
+endif
+
+test-integration: $(INTEG_OUT)/test_physics
+	@echo; ./$<
+
+$(INTEG_OUT)/test_physics: tests/test_physics.c src/game/core/physics.c src/memory/arena.c tests/test.h
+	mkdir -p $(INTEG_OUT)
+	$(CC) -c $(CFLAGS) -Itests tests/test_physics.c -o $(INTEG_OUT)/test_physics.o
+	$(CC) -c $(CFLAGS) src/game/core/physics.c -o $(INTEG_OUT)/physics.o
+	$(CC) -c $(CFLAGS) src/memory/arena.c -o $(INTEG_OUT)/arena.o
+	$(CXX) -o $@ $(INTEG_OUT)/test_physics.o $(INTEG_OUT)/physics.o $(INTEG_OUT)/arena.o 		$(LDFLAGS) $(INTEG_LIBS)
+
+# Hand-seeded mutation analysis of the unit-tested code; report in bin/mutation.txt
+mutation: test
+	python tests/mutation/run_mutants.py
 
 test-san:
 	$(MAKE) --no-print-directory test TEST_OUT=$(BIN)/tests-san \

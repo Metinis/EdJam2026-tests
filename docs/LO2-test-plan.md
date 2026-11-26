@@ -30,19 +30,19 @@ Requirements are ranked by **risk** = impact on the player × likelihood of a fa
 | Pri | Req | Why this priority | Level / phase | Adequate when… | Status |
 |---|---|---|---|---|---|
 | 1 | **FR-5** safety (result can't change; timer frozen) | Wrong result = broken game; spans 3 systems | Unit (outcome rule) + system scenario | Every row of the outcome decision table and the "win then hit" scenario pass | Unit: 5 pass, **1 XFAIL (defect confirmed)**; system scenario planned |
-| 1 | **FR-6** liveness (restart) | Soft-lock = unplayable | System | Each transition Intro→Play→Win/Lose→Restart covered; 50 restarts with no resource growth | Planned (needs the full build) |
+| 1 | **FR-6** liveness (restart) | Soft-lock = unplayable | System | Each transition Intro→Play→Win/Lose→Restart covered; 50 restarts with no resource growth | Partly (LO3): 25 physics create/destroy cycles; system checklist in LO3 §4 |
 | 2 | **FR-2** pistol rules | Core loop; stateful | Unit | All 11 decision-table rules + ammo conservation pass; 100% branch coverage of `pistol_logic.c` | **Done**: 14 pass, 100% branch |
 | 2 | **FR-1** health | Core loop; used by 3 systems | Unit + flecs integration | EP/BVA on damage and heal, hurt-timer decay through the scheduler | **Done**: 10 pass, 1 XFAIL (spec question) |
-| 2 | **FR-4** pickup | Win condition depends on it | Integration | Count, timer, HP and entity removal checked in a headless world | Planned |
+| 2 | **FR-4** pickup | Win condition depends on it | Integration | Count, timer, HP and entity removal checked in a headless world | **Done** (LO3): `collector_logic` seam + Jolt reach test |
 | 3 | **FR-9** allocator | Silent memory corruption | Unit | Boundary, chaining and randomised tests pass; no sanitizer reports | **Done**: 7 pass, 1 XFAIL (alignment) |
 | 4 | **FR-3** withdrawal stages | Visual only, but threshold bugs are classic | Unit | Each boundary at value ± ε, plus monotonicity | **Done**: 7 pass, 100% branch |
-| 4 | **FR-7** enemy FSM | Complex, but faults are visible in play | Integration | Every FSM transition exercised once | Planned |
+| 4 | **FR-7** enemy FSM | Complex, but faults are visible in play | Integration | Every FSM transition exercised once | **Done** (LO3): `enemy_fsm` seam, 6/6 transitions |
 | 4 | **FR-8** level data | Cheap guard on map edits | Unit (static data) | Counts, finiteness, no overlapping pickups | **Done**: 5 pass |
 | 5 | **QA-1** performance | Matters, but depends on hardware | System | ≥ 10 runs of a fixed route; mean and p95 reported with spread | Instrumented (`FRAME_LOG`) |
 | 5 | **QA-4** fire rate | Fairness | Unit | ≤ 5 shots/s at 30/60/144/240 FPS | **Done** |
 | 5 | **QA-3** portability | Release blocker but rare | CI | Native and web builds succeed | Planned (LO5 CI) |
 | 6 | **QR-1/2** usability | Subjective | Playtest | 3–5 players, think-aloud + questionnaire | Planned |
-| — | **FR-10** physics spikes | Low likelihood: dt is already clamped | Integration | Injected dt spikes leave bodies above the floor | Deferred (see §5) |
+| — | **FR-10** physics spikes | Low likelihood: dt is already clamped | Integration | Injected dt spikes leave bodies above the floor | **Done** (LO3, integration): found defect D5 |
 
 ## 3. Scaffolding built
 
