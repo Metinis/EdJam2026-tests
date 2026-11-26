@@ -10,10 +10,9 @@ heals 20 HP and resets a 30 s withdrawal timer; if the timer runs out the player
 Enemies chase and hit for 25 HP. Collect **13** cigarettes to win; at 0 HP you lose. After
 either outcome the game restarts automatically.
 
-Requirements were derived from the code (the game has no written spec), the jam brief, and
-the stakeholders below. Where the code implies a rule, its source location is given so the requirement can be
-traced back to the code. Paths are relative to `src/game/` unless noted, and line numbers
-are for the final (LO5) version of the code.
+I wrote these requirements for my game, grouped by the stakeholders below. Each one lists
+the code that implements it, so every test can be traced from requirement to code. Paths
+are relative to `src/game/` unless noted.
 
 ---
 
@@ -23,7 +22,7 @@ are for the final (LO5) version of the code.
 |---|---|
 | **Player** (desktop) | Fair rules, responsive controls, smooth frame rate, a clear goal |
 | **Web player** (itch.io) | Game loads quickly in a browser and runs on modest hardware |
-| **Developers** (jam team) | Changing systems without regressions; fast build/iterate loop |
+| **Developers** (me and the jam team) | Changing systems without regressions; fast build/iterate loop |
 | **Jam judges / course auditor** | Game is completable, rules behave as described, builds reproducibly |
 
 ## 2. Requirements by type
@@ -33,7 +32,7 @@ robustness), measurable quality attributes, and qualitative requirements.
 
 ### 2.1 Functional: correctness
 
-| ID | Level | Requirement | Source |
+| ID | Level | Requirement | Implemented in |
 |---|---|---|---|
 | **FR-1** | Unit | Damage reduces HP and clamps at 0; healing adds HP, caps at `maxHealth`, and does nothing to a dead actor (HP <= 0). Damage <= 0 is invalid input and is ignored (decision made in LO4 after test FR-1/D2). Damage restarts the hurt-flash timer, which decays to 0. | `character/health.c:9-47` |
 | **FR-2** | Unit | Pistol starts with 13 rounds and 13 spare magazines. A shot needs ammo > 0 and cooldown <= 0 and costs one round; shots are >= 0.2 s apart. Reload is allowed only if `magCount > 0 && ammo < capacity`, and triggers automatically at 0 ammo. | `weapons/pistol_logic.h:9-11`, `weapons/pistol_logic.c:13-28` |
@@ -43,7 +42,7 @@ robustness), measurable quality attributes, and qualitative requirements.
 
 ### 2.2 Functional: safety ("bad things never happen")
 
-| ID | Level | Requirement | Source |
+| ID | Level | Requirement | Implemented in |
 |---|---|---|---|
 | **FR-5** | System | The withdrawal timer never runs during the intro, while smoking, or after the game has ended. Once a result (win/lose) is reached it cannot change, and the player cannot be damaged before play starts. | `player/collector.c:66`, `core/game.c:301-303, 378`, `core/outcome.c` |
 | **FR-8** | Unit (data) | The level is winnable: the map holds >= 13 cigarettes (it has 16) and exactly one player spawn. | `core/map_spawns.c`, `player/collector.h:12` |
@@ -56,13 +55,13 @@ robustness), measurable quality attributes, and qualitative requirements.
 
 ### 2.3 Functional: liveness ("something good eventually happens")
 
-| ID | Level | Requirement | Source |
+| ID | Level | Requirement | Implemented in |
 |---|---|---|---|
 | **FR-6** | System | From every end state (win or death) the game returns to a fresh, playable state within END_FADE + END_HOLD (~ 3 s), with the same entity counts and the player at full HP. Repeated restarts must not leak resources (e.g. light slots, see the comment at `core/game.c:409`). | `core/game.c:332-341, 378-392, 409` |
 
 ### 2.4 Functional: robustness
 
-| ID | Level | Requirement | Source |
+| ID | Level | Requirement | Implemented in |
 |---|---|---|---|
 | **FR-9** | Unit | The arena allocator returns writable, non-overlapping memory for any size (including 0 and > 4 KB region size), keeps earlier blocks intact when it chains new regions, and returns memory aligned for any type. | `src/memory/arena.c` |
 | **FR-10** | Integration | Physics stays stable under frame-time spikes: frame dt is clamped (0.1 s gameplay, 0.25 s physics) and integrated in fixed 1/60 s steps, so a stall never lets bodies tunnel through the map. | `core/game.c:353`, `core/physics.c:318-332` |
@@ -109,7 +108,7 @@ Key integration seams to test:
 |---|---|---|---|
 | FR-1 | Equivalence partitioning + boundary values (HP = 0, = max, damage = remaining HP, overkill, negative input) on a headless flecs world | Simple arithmetic with clear partitions; boundaries are where clamping bugs hide | Expected values from the rule |
 | FR-2 | Decision table over (fire, reload, ammo, magCount, cooldown, animBusy) plus state-transition tests | Behaviour depends on combinations of conditions | Decision table |
-| FR-3 | Boundary-value analysis at 0.6 / 0.35 / 0.15 (just above, at, below) | Threshold logic is a classic off-by-one site (`>` vs `>=`) | Threshold spec |
+| FR-3 | Boundary-value analysis at 0.6 / 0.35 / 0.15 (just above, at, below) | Threshold logic is a classic off-by-one site (`>` vs `>=`) | Thresholds in FR-3 |
 | FR-4 | Integration test: flecs + Jolt world, cigarette placed in front of the player, input stubbed | Behaviour only exists when systems interact | Count, timer, HP, entity removed |
 | FR-5 | Scenario tests with a scripted clock: damage during the intro; enemy hit after the 13th pickup; smoking pauses the timer | Safety properties are about forbidden sequences, so they need negative scenarios | "Must never" assertions |
 | FR-6 | Model-based testing on the game-state machine (Intro -> Play -> Win/Lose -> Restart), covering every transition; soak test of N restarts | Liveness is a property of the state machine; leaks show up only over many cycles | State reached in time; counts and resources stable |
@@ -148,10 +147,10 @@ Key integration seams to test:
 - **Performance depends on the environment.** QA-1 results only hold for the reference
   machine and a scripted route. Real players' hardware and browsers vary, and a vsync-locked
   build hides headroom (the profiler turns vsync off, which changes the very thing measured).
-- **No written specification.** Requirements were reverse-engineered from the code, so there
-  is a risk of "testing that the code does what the code does". Open questions found by
-  the analysis (negative damage; win vs. death priority in FR-5) are recorded as expected
-  failures instead of being quietly treated as correct behaviour.
+- **The same person wrote the requirements, the code and the tests.** A rule I
+  misunderstood could end up in all three. Where a rule was unclear (negative damage; win
+  vs. death priority in FR-5), I recorded it as an expected-fail test and then decided the
+  rule on purpose, instead of assuming the code was right.
 - **Qualitative requirements** depend on a small playtest sample, so the evidence is
   only a rough guide, not statistically strong.
 
@@ -163,7 +162,7 @@ needed).
 | Requirement | Test | Status |
 |---|---|---|
 | FR-1 | `tests/test_health.c`: 12 tests (EP/BVA on damage and heal, hurt-timer decay through `ecs_progress`) | Pass |
-| FR-1 (spec question) | `negative_damage_never_exceeds_max` | Pass (D2 fixed in LO4: damage <= 0 ignored) |
+| FR-1 (requirement gap) | `negative_damage_never_exceeds_max` | Pass (D2 fixed in LO4: damage <= 0 ignored) |
 | FR-9 | `tests/test_arena.c`: 9 tests (boundaries around the 4 KB region, region chaining, exact-fit reuse, 500 randomised sizes with a fixed seed, free/reuse, zero size) | Pass |
 | FR-9 (alignment) | `allocations_are_pointer_aligned` | Pass (D1 fixed in LO4) |
 | FR-2, QA-4 | `tests/test_pistol.c`: 11-rule decision table, ammo conservation, fire rate at 30/60/144/240 FPS | Pass |
@@ -193,7 +192,7 @@ updated.
 
 ## 7. Portfolio draft: LO1 section
 
-> **1.1 Range of requirements.** The requirements in `docs/LO1-requirements.md` cover
+> **1.1 Range of requirements.** I wrote requirements (`docs/LO1-requirements.md`) that cover
 > functional correctness (HP arithmetic, pistol ammo and reload, withdrawal thresholds,
 > cigarette pickup, enemy FSM), safety (the outcome cannot change once reached; the timer
 > is frozen during the intro and while smoking; the level is winnable), liveness (automatic
@@ -219,7 +218,7 @@ updated.
 > **1.4 Appropriateness.** The analysis is limited by the game's coupling to globals, raylib
 > input and Jolt (addressed with link-time stubs and planned seams), by non-determinism
 > (fixed seeds and scripted dt), by the lack of oracles for rendering and audio, and by
-> hardware-dependent performance. Because there was no written specification, ambiguous
-> rules were kept as expected failures rather than being assumed correct. Two of them have
+> hardware-dependent performance. Where my own requirements were unclear,
+> the rules were kept as expected failures rather than being assumed correct. Two of them have
 > already exposed issues: misaligned arena allocations and negative damage healing past
 > maximum HP. A third, a possible win->death outcome change, was found by inspection.

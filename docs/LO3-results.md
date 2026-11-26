@@ -43,7 +43,7 @@ run from the repo root:
 | Criterion | Applies to | Why it relates to the requirement | Target |
 |---|---|---|---|
 | **Requirement coverage** | All FR/QA | Each requirement must be exercised by at least one test, or explicitly deferred | All FRs except deferred ones |
-| **Boundary coverage** | EP/BVA suites | Each threshold in the spec is tested at value - eps, value and value + eps (eps = a tiny step) | Every boundary |
+| **Boundary coverage** | EP/BVA suites | Each threshold in the requirements is tested at value - eps, value and value + eps (eps = a tiny step) | Every boundary |
 | **Decision-table rule coverage** | FR-2 | Every combination that changes behaviour has a row | 11/11 rules |
 | **Transition coverage** | FR-7 | Every FSM edge fires at least once; self-loops checked | 6/6 transitions |
 | **Line + branch coverage** (gcov) | Unit-tested files | Code that never runs can't be judged by any oracle. Infeasible branches are excluded with a justification | 100% of *feasible* branches in the seams |
@@ -90,7 +90,7 @@ The tables in section 3.1 and section 3.2 show the state at the end of LO3. Afte
 | ID | Defect | Found by | Level | Status |
 |---|---|---|---|---|
 | D1 | `arena_alloc` returns misaligned pointers after odd-sized allocations (UB for any type larger than a byte) | Unit, property/BVA | Unit | Open at LO3 (XFAIL). **Fixed in LO4** |
-| D2 | `healthDamage` with negative damage heals past `maxHealth` | Unit, EP (invalid partition) | Unit | Open at LO3 (spec question). **Fixed in LO4**: damage <= 0 ignored |
+| D2 | `healthDamage` with negative damage heals past `maxHealth` | Unit, EP (invalid partition) | Unit | Open at LO3 (requirement gap). **Fixed in LO4**: damage <= 0 ignored |
 | D3 | The game outcome is re-evaluated every frame and death is checked first, so a win can turn into "YOU DIED" | Inspection (LO1), then unit scenario, then system test S3 | Unit + system | Confirmed in play (S3). **Fixed in LO4** (outcome latched) |
 | D4 | The profiler section tables missed `PASS_VIEWMODEL`, so the F2 report passed `NULL` to `%s` | Instrumentation smoke run | System | **Fixed** (LO2) |
 | D5 | `physicsGetStepsThisFrame` is never reset, so after the first step every frame looks like a step frame. The render interpolation in `updatePhysicsECS` collapses above 60 FPS (likely visible as jitter on the 240 Hz test machine) | Integration test with Jolt | Integration | Open at LO3 (XFAIL). **Fixed in LO4** |

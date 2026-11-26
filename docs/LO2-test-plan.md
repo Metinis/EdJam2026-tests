@@ -77,8 +77,8 @@ behavioural difference is that the two animation queries (`pistolAnimCanFire`,
 | **Structural coverage** (gcov, line + branch) | `make coverage` | `bin/coverage.txt` (snapshot in [coverage.txt](coverage.txt)) | LO3 adequacy, LO4 targets |
 | **Sanitizers** (ASan + UBSan) | `make test-san` (Linux/CI) | Test run aborts on memory or UB errors | FR-9 robustness, LO5 CI |
 | **Frame-time log** | `FRAME_LOG=run1.csv bin/game` | CSV, one row per frame: `frame,time_s,frame_ms,vsync,shadow_ms,...,present_ms` | QA-1 statistics (LO4) |
-| **In-game profiler** (existing) | F2 | Rolling averages per pass and per ECS system in the log | Locating hot spots |
-| **Debug toggles** (existing) | F1 panel: AI off, timer pause; G/H spawn | Repeatable manual scenarios | FR-5/FR-7 exploratory checks |
+| **In-game profiler** (already in the game) | F2 | Rolling averages per pass and per ECS system in the log | Locating hot spots |
+| **Debug toggles** (already in the game) | F1 panel: AI off, timer pause; G/H spawn | Repeatable manual scenarios | FR-5/FR-7 exploratory checks |
 
 Coverage snapshot at LO2 (`make coverage`):
 
@@ -109,9 +109,9 @@ Coverage snapshot at LO2 (`make coverage`):
    `pistolTick` is right. They don't show `pistolSystem` wires the right inputs into it
    (for example, that `mouseLocked` gates firing). Wiring faults are left to review (LO5)
    and to playtesting.
-3. **No written specification.** The oracles were taken from the code and the jam brief,
-   so a misunderstood rule would end up in both the code and the tests. The XFAILs are
-   the places where the reading was ambiguous.
+3. **The same person wrote the requirements, the code and the tests.** A misunderstood
+   rule would end up in both the code and the tests. The XFAILs mark the places where a
+   rule was unclear.
 4. **Performance (QA-1) relies on one machine and a manual route.** There is no scripted
    input, so run-to-run variation includes how the tester plays.
 5. **Usability (QR-*) depends on a handful of playtesters**, so the results are
@@ -171,7 +171,7 @@ measurable attributes. LO3 and LO4 work on that gap.
 > **2.2 Evaluation of the plan.** The plan is adequate for rule logic (FR-1/2/3/5/8/9 have
 > explicit oracles, and three expected-fail tests document confirmed defects) but thin at
 > integration and system level. The document lists six omissions: wiring between seams
-> and systems is untested, there is no written spec, performance depends on one machine
+> and systems is untested, the same person wrote the requirements and the tests, performance depends on one machine
 > and a manual route, the playtest sample is small, and FR-10 is deferred. It explains
 > how each affects confidence.
 >

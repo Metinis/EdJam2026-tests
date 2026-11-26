@@ -81,7 +81,7 @@ before looking at what was reached here.
 | ID | Severity | Fix | Evidence |
 |---|---|---|---|
 | D1 | Low | `Region.data` is `alignas(max_align_t)` and sizes are rounded up. Also added `malloc` NULL checks, now tested by fault injection | Alignment test over 8 sizes passes; R1 killed |
-| D2 | Low | Spec decision: damage <= 0 is invalid and ignored | 2 tests pass; R2 killed |
+| D2 | Low | Requirement clarified: damage <= 0 is invalid and ignored | 2 tests pass; R2 killed |
 | D3 | High | `gameOutcomeLatch` keeps the first result until restart. Enemies are also now idle once the round has ended (G3) | Latch tests pass; R3 and R4 killed. **S3 re-tested in play: stays "YOU WIN"** |
 | D5 | High | `physicsStep` resets `stepsThisFrame` on every call | Passes against real Jolt, plus a new interpolation-alpha test |
 

@@ -52,7 +52,7 @@ pipeline.
 | R5 | `pistol.c:67-68` | C1 | Firing is gated on `mouseLocked` only, and reload is not gated at all, so the player can shoot and reload during the intro and end screen. An enemy shot then is set to CHASE and immediately reset by `enemyAIActive` | Low | Accepted. Noted as a candidate to gate on `gameIsPlaying` |
 | R6 | `collector.c:74` | C1 | Pickup isn't gated on `active`. Cigarettes can be collected during the intro, the end fade or while smoking, so the count can exceed 13 | Low | Accepted: the latch (D3 fix) keeps the result. Already covered by `more_than_13_cigs_still_wins` |
 | R7 | `collector.c:70` | C1, C8 | Timer expiry writes `health = 0` directly instead of calling `healthDamage`, so a timer death gets no hurt flash. This matches playtest finding U5 (damage feedback weak) | Low | Proposed with the U4/U5 fixes |
-| R8 | `core/game.c:357-360`, `game.c:167` | C7 | The debug keys **H** (spawn cigarette), **G** (spawn enemy), **P** (AI off) and **F1** work in the release and web builds. A player can press H then E 13 times and win in seconds | Medium | Proposed: compile them out unless `-DDEBUG_KEYS`. Kept for now because the manual system tests S1-S3 rely on them; the fix is a release decision |
+| R8 | `core/game.c:357-360`, `game.c:167` | C7 | The debug keys **H** (spawn cigarette), **G** (spawn enemy), **P** (AI off) and **F1** work in the release and web builds. A player can press H then E 13 times and win in seconds | Medium | Proposed: compile them out unless `-DDEBUG_KEYS`. Kept for now because the manual system tests S1-S3 rely on them; it's my release decision |
 | R9 | `enemy.c:112-113` | C5 | `ecs_get(HealthComp)` is dereferenced without a NULL check. It is safe only because `spawnEnemy` always adds `HealthComp` | Low | Accepted. Comment or `assert` proposed |
 | R10 | `enemy.c:71` | C8 | Unprofessional comment on the enemy mass | Trivial | Proposed: reword |
 | OK | `health.c:16,25`, `pistol_logic.c:14,18,19,23,24`, `collector.c:70` | C2 | All 6 assignments keep HP >= 0, cooldown >= 0 and ammo/mags >= 0, and the 2 decrements (`ammo--`, `magCount--`) only run when the value is > 0 | - | Invariants hold, so the 9 mutants really are equivalent in this code |
@@ -94,8 +94,9 @@ None of these is a defect.
   warnings). In this code base its value is as a regression guard in CI.
 
 **Limitations:**
-- There was a single reviewer, who is also the tester. That means no independent
-  perspective, and possible bias towards the areas already known from LO4.
+- There was a single reviewer, who also wrote the code and the tests. Authors tend to
+  miss their own mistakes, and I may have focused on areas already known from LO4. A
+  second reviewer is the main improvement.
 - The review was time-boxed to about a quarter of the code. Rendering, the character
   controller and the map loader were not inspected.
 - There was no formal inspection meeting and no defect-density metric.

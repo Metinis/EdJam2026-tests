@@ -26,6 +26,10 @@
 \linespread{1.03}
 \setlist{nosep,leftmargin=1.2em,topsep=2pt}
 
+% straight apostrophe and quote marks in the PDF (keyboard characters only)
+\newcommand{\ap}{\textquotesingle{}}
+\newcommand{\qu}[1]{\textquotedbl{}#1\textquotedbl{}}
+
 \begin{document}
 \begin{center}
 {\Large\bfseries Software Testing 2026/7 Portfolio}\\[2pt]
@@ -33,154 +37,161 @@
 \end{center}
 
 \section{Outline of the Software Being Tested}
-\emph{Friday the 13th} is a first-person game made for the EdJam 2026 game jam, written in
-C23 on raylib (rendering, audio), the flecs ECS and Jolt physics (via JoltC). It ships
-natively and as a WebAssembly build. The player must collect 13 cigarettes before a
-withdrawal timer expires, while enemies chase and attack. Testing it is hard because of
-real-time input, a GPU, a physics engine and no specification, so most of the work was
-about making it testable. Repository: \url{https://github.com/Metinis/EdJam2026-tests}
-(the evidence index is \ev{docs/README.md}).
+\emph{Friday the 13th} is a first-person game made for the EdJam 2026 game jam.
+It is written in C23 and uses raylib (graphics, sound), flecs (an entity component system)
+and Jolt (physics). It runs on desktop and in the browser. The player must collect 13
+cigarettes before a withdrawal timer runs out, while enemies chase and attack. I wrote the
+requirements myself (LO1). The game was hard to test because it reads live input and
+needs a GPU and a physics engine, so a lot of the work was making it testable. Repository:
+\url{https://github.com/Metinis/EdJam2026-tests}. Start at \ev{docs/README.md}, which
+lists all the evidence.
 
 \section{Learning Outcomes}
 
 \lo{1. Analyze requirements to determine appropriate testing strategies}{20\%}
-\sub{1.1 Range of requirements.} \ev{docs/LO1-requirements.md} defines 10 functional
-requirements (health maths, pistol ammo and reload, withdrawal stages, pickups, enemy FSM),
-safety and liveness rules (the result can\textquotesingle{}t change once reached; the timer is frozen
-during the intro; the game always restarts), robustness (allocator, frame-time spikes),
-4 measurable attributes (p95 frame time <=16.7\,ms, web download <=40\,MB,
-portability, fire rate) and 2 qualitative ones (learnability, feedback), grouped by 4
-stakeholders.
-\sub{1.2 Levels.} Each requirement is placed at unit level (pure rules), integration level
-(systems talking through flecs and Jolt) or system level (game loop, performance,
-platforms), following the game\textquotesingle{}s ECS phases.
-\sub{1.3 Approaches.} Each requirement has a technique and an oracle: EP/BVA, decision
-tables, state-transition coverage, scenario tests for safety, fixed-seed property tests,
-integration against real Jolt, statistical frame-time measurement and playtests. The
-document also states what was rejected and why (exhaustive input, pixel comparison).
-\sub{1.4 Appropriateness.} The limits are named: coupling to globals and engines,
-non-determinism, no oracle for rendering or audio, and hardware-dependent performance.
-Unclear rules and suspected bugs were written as expected-fail tests instead of being
-assumed correct; all 3 (D1-D3) turned out to be real defects.
+\sub{1.1 Range of requirements.} I wrote 10 functional
+requirements (health, pistol ammo and reload, withdrawal stages, pickups, enemy
+behaviour) in \ev{docs/LO1-requirements.md}. They also cover safety rules (a result cannot change once shown; the timer is
+paused during the intro), a liveness rule (the game always restarts), robustness (memory
+allocator, frame-time spikes), 4 measurable attributes (p95 frame time <= 16.7\,ms,
+download <= 40\,MB, portability, fire rate) and 2 qualitative ones (easy to learn, clear
+feedback). They are grouped by 4 stakeholders.
+\sub{1.2 Levels.} Each requirement has a level: unit (pure rules), integration (systems
+working together through flecs and Jolt) or system (the whole game, performance,
+platforms).
+\sub{1.3 Approaches.} Each requirement has a test technique and an oracle (how we know
+the right answer): EP/BVA, decision tables, state-transition testing, scenario tests for
+the safety rules, fixed-seed random tests, integration tests with the real Jolt engine,
+frame-time statistics and playtests. I also wrote down which approaches I rejected and
+why (testing every input, comparing screenshots).
+\sub{1.4 Appropriateness.} I listed the limits up front: global state and engine
+dependencies, randomness, no oracle for graphics or sound, and performance that depends
+on the hardware. Where a rule was unclear or looked buggy, I wrote an expected-fail
+(XFAIL) test instead of assuming the code was right. All 3 of these were real defects
+(D1-D3).
 
 \lo{2. Design and implement comprehensive test plans with instrumented code}{15\%}
-\sub{2.1 Test plan.} \ev{docs/LO2-test-plan.md} ranks requirements by risk and places them
-in a per-increment V-model with an adequacy condition and a status for each. The plan
-evolved as testing went on. Six untestable systems got pure \emph{seams} (e.g.
-\texttt{pistolTick}, \texttt{gameOutcome}, \texttt{enemyNextState}). Known defects were
-kept as XFAIL tests and turned into regression tests once fixed. The defect fixes were test-first:
-D1, D2, D3 and D5 each had a failing XFAIL test before the code changed. Surviving mutants and coverage gaps
-led to new tests.
-\sub{2.2 Evaluation.} The plan is strong for rule logic but thin at integration and system
-level. It lists six omissions (untested wiring, no spec, one machine for performance,
-small playtest sample, ...) and the effect of each on confidence. LO4 later confirmed
-several of them.
+\sub{2.1 Test plan.} \ev{docs/LO2-test-plan.md} ranks the requirements by risk and fits
+them into a V-model, with a \qu{done when...} condition and a status for each. The plan
+changed as I went. I moved the rules of six systems into small pure functions that tests
+can call directly, called seams (e.g.\ \texttt{pistolTick}, \texttt{gameOutcome},
+\texttt{enemyNextState}). Known defects stayed as XFAIL tests until fixed, then became
+normal regression tests. The fixes were test-first: D1, D2, D3 and D5 each had a failing
+test before I changed the code. Surviving mutants and coverage gaps led to new tests.
+\sub{2.2 Evaluation.} The plan is strong for the game rules but weak at integration and
+system level. It lists six known gaps (untested wiring, one person writing both requirements and tests, one test machine, few
+playtesters, ...) and how each one lowers confidence. LO4 later confirmed several of them.
 \sub{2.3 Instrumentation.}
 \begin{itemize}
-\item Testability: link-time render stubs, a headless flecs world with scripted
-  \texttt{dt}, and a header-only harness with XFAIL/XPASS (\ev{tests/test.h}).
-\item Measurement: gcov and llvm-cov coverage, ASan/UBSan, and a per-frame CSV
-  (\texttt{FRAME\_LOG}) with per-pass timings for performance.
+\item To make the game testable: fake versions of the drawing calls (link-time stubs), a
+  game world that runs without a window and with a fixed \texttt{dt}, and a small test
+  harness that supports XFAIL tests (\ev{tests/test.h}).
+\item To measure it: gcov and llvm-cov coverage, ASan/UBSan memory checks, and a CSV log of
+  every frame\ap{}s timing, split by render pass (\texttt{FRAME\_LOG}).
 \end{itemize}
-\sub{2.4 Evaluation.} The instrumentation found defect D4 (a NULL profiler label), and its
-per-pass columns later located the QA-1 failure in the shadow pass. Its limits: coverage
-only shows which code ran, stubs can hide integration faults, logging slightly changes the timing, and
-there is no input replay, so system tests stay manual.
+\sub{2.4 Evaluation.} The frame log found defect D4 (a missing profiler label), and its
+per-pass timings later showed that the QA-1 failure was in the shadow pass. Its limits:
+coverage only shows which code ran, fake functions can hide integration bugs, logging
+slightly changes the timing, and with no input replay the system tests stay manual.
 
 \lo{3. Apply a wide variety of testing techniques and compute test coverage and yield}{25\%}
-\sub{3.1 Range.} \ev{docs/LO3-results.md}\,Section~1 compares 14 planned and actual techniques:
-EP/BVA, decision table, FSM transitions, property tests, static level checks, scenario
-tests, injected-\texttt{dt} timing tests, integration against real Jolt (13 tests,
-including a 300-cycle restart soak), hand-seeded and systematic mutation, \texttt{malloc}
-fault injection (\texttt{-Wl,-{}-wrap}), manual system checks S1-S6b, performance
-statistics and a think-aloud playtest.
-\sub{3.2 Criteria.} Each technique has its own adequacy criterion: every boundary at
-+/- a tiny step, every table rule, 6/6 transitions, 100\% of \emph{feasible} branches
-(infeasible ones justified), mutation score >=90\%, requirement traceability, and
-defect yield per technique. Mutant A1 survived at 100\% line coverage, so
-coverage alone was not enough.
-\sub{3.3 Results.} 90 unit and 13 integration tests pass. The seams reach 100\% of
-feasible branches (\ev{docs/coverage.txt}); \texttt{physics.c} has 65\% line coverage
-(llvm-cov). Mutation kills 46/47 hand-seeded mutants and 90.1\% of systematic ones, excluding 9 equivalent mutants
-(\ev{docs/mutation.txt}).
+\sub{3.1 Range.} \ev{docs/LO3-results.md} (Section~1) compares the 14 techniques I planned
+and used: EP/BVA, a decision table, state transitions, property tests, checks on the level
+data, scenario tests, timing tests with a fixed \texttt{dt}, 13 integration tests with the
+real Jolt engine (including 300 restart cycles), hand-picked and systematic mutation
+testing, \texttt{malloc} fault injection (\texttt{-Wl,-{}-wrap}), manual system checks
+S1-S6b, performance statistics and a think-aloud playtest.
+\sub{3.2 Criteria.} Each technique has its own measure of \qu{enough}: every boundary
+just below, on and above its value, every table rule, all 6 state transitions, 100\% of
+the branches that can actually run, a mutation score of at least 90\%, every requirement
+tested, and defects found per technique. Coverage alone was not enough: mutant A1 survived
+even with 100\% line coverage.
+\sub{3.3 Results.} 90 unit tests and 13 integration tests pass. The seams reach 100\% of
+reachable branches (\ev{docs/coverage.txt}) and \texttt{physics.c} has 65\% line
+coverage. The tests kill 46 of 47 hand-picked mutants and 90.1\% of the systematic ones
+(not counting 9 equivalent mutants) (\ev{docs/mutation.txt}).
 \begin{itemize}
-\item Defects found: misaligned allocations (D1), negative damage healing (D2), a win
-  turning into a death (D3, confirmed in play), a NULL profiler label (D4), and a step
-  counter that is never reset and breaks interpolation (D5). All are fixed.
-\item Still open: frame drops under enemy load (D6), collider edges (D7), and 5 usability
+\item Defects found and fixed: misaligned memory (D1), negative damage healing the player
+  (D2), a win turning into a death (D3, also seen in play), a missing profiler label (D4),
+  and a step counter that was never reset, which broke smooth movement (D5).
+\item Still open: frame drops with many enemies (D6), collider edges (D7) and 5 usability
   issues (U1-U5).
 \end{itemize}
-\sub{3.4 Evaluation.} Yield was highest where tests met real state: 9 integration tests
-found D5, and system checks confirmed D3. The pure unit tests found 2 new defects (D1, D2);
-their main value is regression safety. Systematic mutation scored only 79.2\% at first, exposing bias in my hand-picked
-operators. Its 25 survivors were classified: 5 showed real gaps (now killed by 4 new
-tests), 9 are equivalent, 10 are in untested HUD code and 1 only a sanitizer can see.
+\sub{3.4 Evaluation.} Tests that used real state found the most: 9 integration tests
+found D5, and the manual checks confirmed D3. The pure unit tests found 2 new defects (D1,
+D2); their main value is catching regressions. The first systematic mutation run scored
+only 79.2\%, which showed that my hand-picked mutants were biased. I sorted all 25
+survivors: 5 showed real test gaps (4 new tests now kill them), 9 are equivalent, 10 are
+in HUD drawing code that is not unit tested, and 1 can only be seen by a sanitizer.
 
 \lo{4. Evaluate the limitations of a given testing process}{20\%}
-\sub{4.1 Gaps.} \ev{docs/LO4-evaluation.md} lists 10 gaps, each with its consequence and
-status. G3, G5, G6 and G8 were closed with new tests. G7 and G10 were closed in LO5.
-G1 (untested wiring) and G2 (no automated system tests) are justified limitations,
-because they would need an input and replay harness.
-\sub{4.2 Targets.} Targets are set by risk:
+\sub{4.1 Gaps.} \ev{docs/LO4-evaluation.md} lists 10 gaps, each with its effect and status.
+I closed G3, G5, G6 and G8 with new tests, and G7 and G10 in LO5. I kept G1 (the code
+around the seams is untested) and G2 (no automated system tests) as limitations, because
+fixing them needs an input recording and replay system.
+\sub{4.2 Targets.} I set targets by risk:
 \begin{itemize}
-\item 100\% of feasible seam branches and >=70\% of game-system lines;
-\item mutation score >=90\% on both mutant sets, and 6/6 FSM transitions;
-\item 0 open high-severity defects, and a restart failure rate <=1\% (95\% bound);
-\item p95 frame time <=16.7\,ms on min-spec hardware and in the browser, with a 95\%
-  confidence interval no wider than +/-0.5\,ms;
-\item web download <=40\,MB.
+\item 100\% of reachable seam branches, and >= 70\% line coverage of game systems;
+\item mutation score >= 90\% on both mutant sets, and all 6 state transitions;
+\item no open high-severity defects, and a restart failure rate <= 1\% (95\% confidence);
+\item p95 frame time <= 16.7\,ms on low-end hardware and in the browser, measured to within
+  +/- 0.5\,ms (95\% confidence);
+\item download <= 40\,MB.
 \end{itemize}
-\sub{4.3 Achieved vs.\ target.} Mutation, seam coverage, FSM transitions, defects and
-download size (23\,MB) meet their targets. Restart reliability does too: 300
-failure-free cycles give p <= 1\% by the rule of three. \texttt{physics.c} (65\%) is
-under its 70\% target. \textbf{QA-1 fails:} 3 runs suggested a pass (p95 8.0\,ms), but 10 runs
-gave worst-run p95 21.1\,ms (mean 5.44+/-0.68\,ms, Student-$t$ 95\% CI). Spike analysis
-puts 15.5\,ms of the slow frames in the shadow pass. The p95 spread (SD 5.5\,ms, so
-\textquotedbl{}510 runs needed\textquotedbl{}) tracks an uncontrolled factor, the number of aggroed enemies. The
-playtest ($n=2$) met QR-1 but not QR-2 (low-timer cue median 2.5/5).
-\sub{4.4 Reaching targets.} Prioritised actions with effort estimates:
+\sub{4.3 Achieved vs.\ target.} Mutation, seam coverage, state transitions, defects and
+download size (23\,MB) all meet their targets. So does restart reliability: 300 restarts
+with no failures gives a failure rate <= 1\% (rule of three). \texttt{physics.c} (65\%)
+is below its 70\% target. \textbf{QA-1 fails.} 3 runs looked like a pass (p95 8.0\,ms),
+but 10 runs found a worst p95 of 21.1\,ms (mean 5.44 +/- 0.68\,ms, Student-$t$ 95\% CI).
+In the slow frames, 15.5\,ms went to the shadow pass. The p95 values varied a lot between
+runs (SD 5.5\,ms, so the tool says 510 runs would be needed), because the number of
+enemies chasing the player was different in every run. The playtest (2 people) met QR-1
+but not QR-2 (the low-timer warning scored 2.5 out of 5).
+\sub{4.4 Reaching targets.} Next steps, in order, with effort estimates:
 \begin{itemize}
-\item fix D6, then measure separately at 0, 5 and 10 enemies instead of adding more
-  uncontrolled runs;
-\item add stronger timer and damage cues, then re-playtest with more people;
-\item test on min-spec hardware and in the browser;
-\item an input and replay harness for G1/G2 (judged out of scope).
+\item fix D6, then measure at a fixed 0, 5 and 10 enemies instead of doing more random runs;
+\item make the timer and damage warnings stronger, then playtest with more people;
+\item test on a low-end PC and in the browser;
+\item an input recording and replay system for G1/G2 (too big for this project).
 \end{itemize}
 
 \lo{5. Conduct reviews, inspections, and design and implement automated testing processes}{20\%}
-\sub{5.1 Review.} I wrote an 8-item checklist from the requirements and LO4\textquotesingle{}s gaps (seam
-wiring, invariants behind equivalent mutants, restart state, \texttt{dt} use, hot-path
-cost, debug exposure, ...) and applied it to the 4 systems that call the seams and to
-the enemy render path. Clang Static Analyzer and extended warnings were run over all 35
-files (\ev{docs/LO5-review-ci.md}). The review found 10 issues:
+\sub{5.1 Review.} I wrote an 8-item checklist based on the requirements and the LO4 gaps
+(wiring around the seams, value rules behind the equivalent mutants, restart state, use
+of \texttt{dt}, cost per frame, debug keys, ...). I used it to review the 4 systems that
+call the seams and the enemy drawing code. I also ran Clang Static Analyzer and extra
+compiler warnings over all 35 source files (\ev{docs/LO5-review-ci.md}). The review found
+10 issues, including:
 \begin{itemize}
-\item \textbf{R1, the cause of D6:} each enemy is CPU-skinned 5 times per frame (once per
-  shadow cascade plus once for the world), matching the measured 3.9x
-  shadow/world ratio.
-\item \textbf{R4:} an unclamped \texttt{dt} passed to every system, invisible to the seam
-  tests. Fixed.
-\item \textbf{R8:} debug keys in release builds allow an instant win.
-\item \textbf{R7:} a missing damage cue that independently matches playtest finding U5.
+\item \textbf{R1, the cause of D6:} each enemy is animated on the CPU 5 times per frame
+  (once for each of the 4 shadow layers and once for the screen). This matches the
+  measured 3.9x ratio between shadow and world time.
+\item \textbf{R4:} the game systems got an unclamped \texttt{dt}, which the seam tests
+  could not see. Fixed.
+\item \textbf{R8:} debug keys work in the public build, so a player can win instantly.
+\item \textbf{R7:} no damage flash when the timer kills you, which matches playtest
+  finding U5.
 \end{itemize}
-Every write to HP, ammo and cooldown keeps them >=0, which justifies the
-equivalent-mutant classification. The limitations are a single reviewer and a time box.
+I also checked that every write to HP, ammo and cooldown keeps them >= 0, which shows the
+equivalent mutants really are equivalent. Limits: one reviewer, who also wrote the code, and a fixed time box.
 \sub{5.2 Pipeline.} \ev{.github/workflows/ci.yml} runs on every push and pull request
-(Linux, clang): build and unit tests, then ASan/UBSan and a mutation gate in parallel.
-Integration, performance and playtests are kept out of CI (cost, GPU, human
-oracle) and run at release.
-\sub{5.3 Automation.} CI reuses the Makefile targets. A commit is green only if all
-tests pass, the sanitizers are clean and the mutation score is >=90\%. The gate is a new
-\texttt{-{}-min-score} option, verified to change the exit code.
-\sub{5.4 Demonstration.} The clean \texttt{lo5} commit is green; this was the first time
-the sanitizers ran on this code. Three seeded commits (\ev{docs/ci-demo/}) each turned
-only the intended job red (run links and screenshots in
-\ev{docs/evidence/ci/}):
+(Linux, clang). It first builds and runs the unit tests, then runs the sanitizer tests and
+a mutation score check side by side. Integration tests, performance runs and playtests
+stay out of CI (too slow, need a GPU, or need people) and run before a release.
+\sub{5.3 Automation.} CI uses the same Makefile commands as I do locally. A commit passes
+only if all tests pass, the sanitizers find nothing and the mutation score is >= 90\%. The
+score check is a new \texttt{-{}-min-score} option, and I tested that it fails the build.
+\sub{5.4 Demonstration.} The clean \texttt{lo5} commit passed; this was the first time the
+sanitizers ever ran on this code. Then I pushed three commits with a planted fault each
+(\ev{docs/ci-demo/}). Each one failed only the job meant to catch it (run links and
+screenshots in \ev{docs/evidence/ci/}):
 \begin{itemize}
-\item a D3 regression -> unit tests;
-\item a one-byte allocation error, with every suite still printing \textquotedbl{}0 failed\textquotedbl{}
-  -> sanitizers;
-\item deleted tests that leave everything passing -> mutation gate (85.1\%).
+\item bringing back defect D3 -> unit tests failed;
+\item allocating one byte too few, while every test still printed \qu{0 failed} ->
+  sanitizers failed;
+\item deleting tests so that everything still passes -> mutation check failed (85.1\%).
 \end{itemize}
-A combined commit showed that fail-fast stages can mask later faults.
+When I first put all three faults in one commit, only the unit tests failed and the other
+jobs were skipped. So each fault needs its own commit to show up.
 
 \end{document}
