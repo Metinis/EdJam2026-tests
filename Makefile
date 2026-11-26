@@ -70,7 +70,7 @@ WEB_LDFLAGS += --exclude-file resources/models/fps_pistol_animations.glb
 WEB_LDFLAGS += --exclude-file resources/models/game-map.glb
 WEB_LDFLAGS += --shell-file src/shell.html
 
-.PHONY: all clean run libs dirs fmt web web-libs web-serve web-clean web-zip
+.PHONY: all clean run libs dirs fmt test web web-libs web-serve web-clean web-zip
 
 all: dirs libs game
 
@@ -137,6 +137,37 @@ web-serve:
 
 web-clean:
 	rm -rf $(WEB_DIR)
+
+# --- tests --------------------------------------------------------------------
+#   make test   build and run the unit tests in tests/ (see docs/LO1-requirements.md)
+# Tests link only the source files under test. flecs is compiled from its
+# single-file distribution and raylib/render calls are link-time stubs
+# (tests/stubs_render.c), so no window, GPU or `make libs` is needed.
+
+TEST_BIN    = $(BIN)/tests
+TEST_CFLAGS = -std=c23 -g -O0 -Wall -Wextra -Iinclude/raylib/src -Iinclude/flecs/include -Isrc -Isrc/game -Itests
+ifneq ($(findstring _NT,$(UNAME_S)),)
+    TEST_LIBS = -lws2_32 -ldbghelp
+else
+    TEST_LIBS = -lm -lpthread
+endif
+
+FLECS_TEST_OBJ = $(TEST_BIN)/flecs.o
+
+test: $(TEST_BIN)/test_arena $(TEST_BIN)/test_health
+	@status=0; for t in $^; do echo; ./$$t || status=1; done; exit $$status
+
+$(TEST_BIN):
+	mkdir -p $(TEST_BIN)
+
+$(FLECS_TEST_OBJ): include/flecs/distr/flecs.c | $(TEST_BIN)
+	$(CC) -c -std=gnu99 -O1 -w $< -o $@
+
+$(TEST_BIN)/test_arena: tests/test_arena.c src/memory/arena.c tests/test.h | $(TEST_BIN)
+	$(CC) $(TEST_CFLAGS) tests/test_arena.c src/memory/arena.c -o $@
+
+$(TEST_BIN)/test_health: tests/test_health.c src/game/character/health.c tests/stubs_render.c tests/test.h $(FLECS_TEST_OBJ) | $(TEST_BIN)
+	$(CC) $(TEST_CFLAGS) tests/test_health.c src/game/character/health.c tests/stubs_render.c $(FLECS_TEST_OBJ) $(TEST_LIBS) -o $@
 
 # --- clean / tools ------------------------------------------------------------
 
