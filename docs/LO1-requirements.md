@@ -157,7 +157,7 @@ Key integration seams to test:
 
 ## 6. Traceability (initial; extended in LO2/LO3)
 
-Run all tests with `make test` from the repo root (MSYS2 UCRT64 or Linux; no `make libs`
+Run all tests with `make test` and coverage with `make coverage` from the repo root (MSYS2 UCRT64 or Linux; no `make libs`
 needed).
 
 | Requirement | Test | Status |
@@ -166,7 +166,12 @@ needed).
 | FR-1 (spec question) | `negative_damage_never_exceeds_max` | **XFAIL**: negative damage heals past `maxHealth` |
 | FR-9 | `tests/test_arena.c`: 7 tests (boundaries around the 4 KB region, region chaining, 500 randomised sizes with a fixed seed, free/reuse, zero size) | Pass |
 | FR-9 (alignment) | `allocations_are_pointer_aligned` | **XFAIL**: `arena_alloc` does not align |
-| FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-10, QA-* | Planned | — |
+| FR-2, QA-4 | `tests/test_pistol.c`: 11-rule decision table, ammo conservation, fire rate at 30/60/144/240 FPS | Pass |
+| FR-3 | `tests/test_withdrawal.c`: BVA at each threshold ± ε, monotonicity sweep | Pass |
+| FR-5 | `tests/test_game_outcome.c`: outcome decision table | Pass |
+| FR-5 (defect) | `win_is_not_overturned_by_later_death` | **XFAIL**: outcome not latched; death checked first |
+| FR-8 | `tests/test_map_layout.c`: counts, finite positions, no overlapping pickups | Pass |
+| FR-4, FR-6, FR-7, FR-10, QA-1/2/3, QR-* | Planned; see [LO2-test-plan.md](LO2-test-plan.md) | — |
 
 `RUN_XFAIL` in `tests/test.h` reports a known defect without failing the suite. If the
 defect is later fixed, the test reports XPASS and fails, which forces this table to be

@@ -1,4 +1,5 @@
 #include "player/withdrawal.h"
+#include "player/withdrawal_stage.h"
 
 #include <math.h>
 
@@ -19,10 +20,6 @@
 #define LINE_BOX_ALPHA       0.55f
 #define LINE_INTERVAL_JITTER 1.0f
 
-#define CRAVING_BELOW       0.6f
-#define TWEAKING_BELOW      0.35f
-#define HALLUCINATING_BELOW 0.15f
-
 #define GLITCH_SWAP_PCT      6
 #define GLITCH_RED_PCT       40
 #define GLITCH_JITTER_X_FONT 0.1f
@@ -36,15 +33,6 @@
 #define VIGNETTE_PULSE_RATE   3.0f
 #define VIGNETTE_MIN_STRENGTH 0.9f
 #define VIGNETTE_MAX_EXTRA    0.6f
-
-typedef enum Stage {
-    STAGE_CALM,
-    STAGE_CRAVING,
-    STAGE_TWEAKING,
-    STAGE_HALLUCINATING,
-    STAGE_RELIEF,
-    STAGE_COUNT,
-} Stage;
 
 static const char* RELIEF[] = {
     "Ahh... that's the stuff.", "Okay. Okay. I can think again.", "That'll hold me. For now.",
@@ -123,13 +111,6 @@ void withdrawalReset(void) {
     for (int i = 0; i < STAGE_COUNT; ++i) {
         s_wd.last[i] = -1;
     }
-}
-
-static Stage stageFor(f32 timerFrac) {
-    if (timerFrac > CRAVING_BELOW) return STAGE_CALM;
-    if (timerFrac > TWEAKING_BELOW) return STAGE_CRAVING;
-    if (timerFrac > HALLUCINATING_BELOW) return STAGE_TWEAKING;
-    return STAGE_HALLUCINATING;
 }
 
 static void say(Stage stage) {
@@ -227,7 +208,7 @@ static void drawVignetteCb(const void* data) {
 
 void withdrawalUpdate(f32 timerFrac, bool active, f32 dt) {
     if (active) {
-        Stage stage = stageFor(timerFrac);
+        Stage stage = withdrawalStageFor(timerFrac);
         if (stage > s_wd.stage || s_wd.stage == STAGE_RELIEF) {
             if (stage != STAGE_CALM) {
                 say(stage);

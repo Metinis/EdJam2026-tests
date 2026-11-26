@@ -1,4 +1,5 @@
 #include "weapons/pistol.h"
+#include "weapons/pistol_logic.h"
 
 #include "raymath.h"
 #include "core/camera.h"
@@ -13,18 +14,7 @@
 
 ECS_COMPONENT_DECLARE(PistolComp);
 
-#define PISTOL_MAG       13
-#define PISTOL_MAG_COUNT 13
 #define PISTOL_DAMAGE    25.0f
-#define PISTOL_FIRE_INTERVAL 0.2f // seconds between shots
-
-PistolComp pistolInit(void) {
-    return (PistolComp){
-        .ammo = PISTOL_MAG,
-        .magCapacity = PISTOL_MAG,
-        .magCount = PISTOL_MAG_COUNT,
-    };
-}
 
 static void playReloadSound(f32 animSeconds) {
     Sound s = g_Ctx.game.reload;
@@ -77,20 +67,24 @@ void pistolSystem(ecs_iter_t* it) {
         bool fire = game->mouseLocked && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
         bool reload = IsKeyPressed(KEY_R);
 
-        p->cooldown = fmaxf(p->cooldown - it->delta_time, 0.0f);
-
-        bool canReload = p->magCount > 0 && p->ammo < p->magCapacity;
-        if (fire && p->ammo > 0 && p->cooldown <= 0.0f && pistolAnimCanFire(&anim[i])) {
+        PistolInput in = {
+            .fire = fire,
+            .reload = reload,
+            .animCanFire = pistolAnimCanFire(&anim[i]),
+            .animBusy = pistolAnimBusy(&anim[i]),
+        };
+        switch (pistolTick(p, in, it->delta_time)) {
+        case PISTOL_EVENT_FIRED:
             PlaySound(game->shot);
             pistolAnimPlayFire(&anim[i]);
-            p->ammo--;
-            p->cooldown = PISTOL_FIRE_INTERVAL;
             shoot(it, &cam[i], phys[i].body);
-        } else if ((reload || p->ammo <= 0) && canReload && !pistolAnimBusy(&anim[i])) {
-            p->magCount--;
-            p->ammo = p->magCapacity;
+            break;
+        case PISTOL_EVENT_RELOADED:
             playReloadSound(pistolAnimReloadSeconds(&anim[i]));
             pistolAnimPlayReload(&anim[i]);
+            break;
+        case PISTOL_EVENT_NONE:
+            break;
         }
 
         drawPush(PASS_HUD, pistolAmmoCb, p, sizeof *p);

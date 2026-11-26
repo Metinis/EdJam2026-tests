@@ -70,7 +70,7 @@ WEB_LDFLAGS += --exclude-file resources/models/fps_pistol_animations.glb
 WEB_LDFLAGS += --exclude-file resources/models/game-map.glb
 WEB_LDFLAGS += --shell-file src/shell.html
 
-.PHONY: all clean run libs dirs fmt test web web-libs web-serve web-clean web-zip
+.PHONY: all clean run libs dirs fmt test coverage test-san web web-libs web-serve web-clean web-zip
 
 all: dirs libs game
 
@@ -139,35 +139,67 @@ web-clean:
 	rm -rf $(WEB_DIR)
 
 # --- tests --------------------------------------------------------------------
-#   make test   build and run the unit tests in tests/ (see docs/LO1-requirements.md)
+#   make test       build and run the unit tests in tests/ (docs/LO1-requirements.md)
+#   make coverage   rebuild the tests with gcc --coverage, run them and write a
+#                   line/branch summary to bin/coverage.txt (gcov)
+#   make test-san   run the tests under AddressSanitizer + UBSan (Linux/macOS/CI;
+#                   MinGW does not ship the sanitizer runtimes)
 # Tests link only the source files under test. flecs is compiled from its
 # single-file distribution and raylib/render calls are link-time stubs
 # (tests/stubs_render.c), so no window, GPU or `make libs` is needed.
 
-TEST_BIN    = $(BIN)/tests
-TEST_CFLAGS = -std=c23 -g -O0 -Wall -Wextra -Iinclude/raylib/src -Iinclude/flecs/include -Isrc -Isrc/game -Itests
+TESTS = arena health withdrawal pistol game_outcome map_layout
+
+# Sources each test links against (besides tests/test_<name>.c)
+test_arena_SRC        = src/memory/arena.c
+test_health_SRC       = src/game/character/health.c tests/stubs_render.c
+test_health_FLECS     = 1
+test_withdrawal_SRC   = src/game/player/withdrawal_stage.c
+test_pistol_SRC       = src/game/weapons/pistol_logic.c
+test_game_outcome_SRC = src/game/core/outcome.c
+test_map_layout_SRC   = src/game/core/map_spawns.c
+
+TEST_OUT    ?= $(BIN)/tests
+TEST_CC     ?= $(CC)
+TEST_EXTRA  ?=
+TEST_CFLAGS  = -std=c23 -g -O0 -Wall -Wextra $(TEST_EXTRA)
+TEST_CFLAGS += -Iinclude/raylib/src -Iinclude/flecs/include -Isrc -Isrc/game -Itests
 ifneq ($(findstring _NT,$(UNAME_S)),)
     TEST_LIBS = -lws2_32 -ldbghelp
 else
     TEST_LIBS = -lm -lpthread
 endif
 
-FLECS_TEST_OBJ = $(TEST_BIN)/flecs.o
+TEST_EXES = $(TESTS:%=$(TEST_OUT)/test_%)
 
-test: $(TEST_BIN)/test_arena $(TEST_BIN)/test_health
+test: $(TEST_EXES)
 	@status=0; for t in $^; do echo; ./$$t || status=1; done; exit $$status
 
-$(TEST_BIN):
-	mkdir -p $(TEST_BIN)
+$(TEST_OUT):
+	mkdir -p $(TEST_OUT)
 
-$(FLECS_TEST_OBJ): include/flecs/distr/flecs.c | $(TEST_BIN)
-	$(CC) -c -std=gnu99 -O1 -w $< -o $@
+# flecs itself is never instrumented (coverage/sanitizers target our code only)
+$(TEST_OUT)/flecs.o: include/flecs/distr/flecs.c | $(TEST_OUT)
+	$(TEST_CC) -c -std=gnu99 -O1 -w $< -o $@
 
-$(TEST_BIN)/test_arena: tests/test_arena.c src/memory/arena.c tests/test.h | $(TEST_BIN)
-	$(CC) $(TEST_CFLAGS) tests/test_arena.c src/memory/arena.c -o $@
+define TEST_RULE
+$(TEST_OUT)/test_$(1): tests/test_$(1).c $$(test_$(1)_SRC) tests/test.h $$(if $$(test_$(1)_FLECS),$(TEST_OUT)/flecs.o) | $(TEST_OUT)
+	$$(TEST_CC) $$(TEST_CFLAGS) $$(filter %.c %.o,$$^) $$(TEST_LIBS) -o $$@
+endef
+$(foreach t,$(TESTS),$(eval $(call TEST_RULE,$(t))))
 
-$(TEST_BIN)/test_health: tests/test_health.c src/game/character/health.c tests/stubs_render.c tests/test.h $(FLECS_TEST_OBJ) | $(TEST_BIN)
-	$(CC) $(TEST_CFLAGS) tests/test_health.c src/game/character/health.c tests/stubs_render.c $(FLECS_TEST_OBJ) $(TEST_LIBS) -o $@
+COV_OUT = $(BIN)/tests-cov
+
+coverage:
+	rm -f $(COV_OUT)/*.gcda
+	$(MAKE) --no-print-directory test TEST_OUT=$(COV_OUT) TEST_CC=gcc TEST_EXTRA=--coverage
+	@gcov -b -n $(COV_OUT)/*.gcno 2>/dev/null \
+		| grep -A4 "^File 'src/.*\.c'" | grep -v '^--$$' > $(BIN)/coverage.txt
+	@echo; echo "== coverage (src/ files linked into tests) =="; cat $(BIN)/coverage.txt
+
+test-san:
+	$(MAKE) --no-print-directory test TEST_OUT=$(BIN)/tests-san \
+		TEST_EXTRA="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
 
 # --- clean / tools ------------------------------------------------------------
 

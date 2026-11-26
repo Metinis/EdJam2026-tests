@@ -2,11 +2,7 @@
 
 #include "core/entity_tag.h"
 #include "core/game.h"
-
-typedef struct MapSpawn {
-    EntityKind kind;
-    Vector3 pos;
-} MapSpawn;
+#include "core/map_spawns.h"
 
 void mapLayoutSpawn(Game* game);
 void mapLayoutCopyToClipboard(ecs_world_t* world);

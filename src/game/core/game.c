@@ -7,6 +7,7 @@
 #include "core/camera.h"
 #include "core/ecs.h"
 #include "core/map_layout.h"
+#include "core/outcome.h"
 #include "core/physics.h"
 #include "core/profile.h"
 #include "core/render.h"
@@ -369,10 +370,15 @@ void gameRun(Game* game) {
     const HealthComp* health = ecs_get(world, game->playerEntity, HealthComp);
     const CollectorComp* collector = ecs_get(world, game->playerEntity, CollectorComp);
     const char* endText = NULL;
-    if (health && health->health <= 0.0f) {
+    switch (gameOutcome(health, collector)) {
+    case OUTCOME_DEATH:
         endText = DEATH_TEXT;
-    } else if (collector && collector->cigarettes >= CIGARETTES_TO_WIN) {
+        break;
+    case OUTCOME_WIN:
         endText = WIN_TEXT;
+        break;
+    case OUTCOME_NONE:
+        break;
     }
     if (endText) {
         game->endTimer += dt;
