@@ -1,0 +1,11 @@
+{
+    "makefile.makefilePath": "",
+    "makefile.makePath": "C:\\Program Files (x86)\\GnuWin32\\bin\\make.exe",
+    "makefile.launchConfigurations": [
+        {
+            "cwd": "c:\\Users\\Metinis\\Desktop\\EdJam2026\\bin",
+            "binaryPath": "c:\\Users\\Metinis\\Desktop\\EdJam2026\\bin\\game",
+            "binaryArgs": []
+        }
+    ]
+}

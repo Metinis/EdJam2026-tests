@@ -1,0 +1,40 @@
+File 'src/game/character/health.c'
+Lines executed:45.71% of 35
+Branches executed:71.43% of 14
+Taken at least once:64.29% of 14
+Calls executed:20.00% of 15
+File 'src/game/core/map_spawns.c'
+Lines executed:100.00% of 9
+Branches executed:100.00% of 2
+Taken at least once:100.00% of 2
+Calls executed:100.00% of 1
+File 'src/game/core/outcome.c'
+Lines executed:100.00% of 8
+Branches executed:100.00% of 10
+Taken at least once:100.00% of 10
+Calls executed:100.00% of 1
+File 'src/game/enemy/enemy_fsm.c'
+Lines executed:94.74% of 19
+Branches executed:100.00% of 24
+Taken at least once:95.83% of 24
+No calls
+File 'src/game/player/collector_logic.c'
+Lines executed:100.00% of 12
+Branches executed:100.00% of 4
+Taken at least once:100.00% of 4
+No calls
+File 'src/game/player/withdrawal_stage.c'
+Lines executed:100.00% of 8
+Branches executed:100.00% of 6
+Taken at least once:100.00% of 6
+No calls
+File 'src/game/weapons/pistol_logic.c'
+Lines executed:100.00% of 14
+Branches executed:100.00% of 20
+Taken at least once:100.00% of 20
+No calls
+File 'src/memory/arena.c'
+Lines executed:100.00% of 43
+Branches executed:100.00% of 20
+Taken at least once:90.00% of 20
+Calls executed:66.67% of 3

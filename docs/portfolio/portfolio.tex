@@ -1,0 +1,205 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\student}{UUN: s2337610}
+\newcommand{\repobase}{https://github.com/Metinis/EdJam2026-tests/}
+
+\newcommand{\lk}[2]{\href{\repobase docs/#1}{#2}}
+\newcommand{\ev}[1]{\href{\repobase#1}{\texttt{\detokenize{#1}}}}
+
+\newcommand{\lo}[2]{\par\vspace{7pt}\noindent{\color{blue!70!black}\bfseries #1 \mdseries(#2)}\par\vspace{2pt}}
+\newcommand{\sub}[1]{\par\vspace{3.5pt}\noindent\textbf{#1}\ }
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{9pt}{4pt}{\large\bfseries}}
+\makeatother
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\linespread{1.03}
+\setlist{nosep,leftmargin=1.2em,topsep=2pt}
+
+\newcommand{\ap}{\textquotesingle{}}
+\newcommand{\qu}[1]{\textquotedbl{}#1\textquotedbl{}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Software Testing 2026/7 Portfolio}\\[2pt]
+\student
+\end{center}
+
+\section{Outline of the Software Being Tested}
+\emph{Friday the 13th} is a first-person game made for the EdJam 2026 game jam.
+It is written in C23 and uses raylib (graphics, sound), flecs (an entity component system)
+and Jolt (physics). It runs on desktop and in the browser. The player must collect 13
+cigarettes before a withdrawal timer runs out, while enemies chase and attack. I wrote the
+requirements myself (LO1). The game was hard to test because it reads live input and
+needs a GPU and a physics engine, so a lot of the work was making it testable. Repository:
+\url{https://github.com/Metinis/EdJam2026-tests}. Start at \ev{docs/README.md}, which
+lists all the evidence.
+
+\section{Learning Outcomes}
+
+\lo{1. Analyze requirements to determine appropriate testing strategies}{20\%}
+\sub{1.1 Range of requirements.} I wrote 10 functional
+requirements (health, pistol ammo and reload, withdrawal stages, pickups, enemy
+behaviour) in \ev{docs/LO1-requirements.md}. These include safety rules (a result cannot
+change once shown; the timer is paused during the intro), a liveness rule (the game always
+restarts) and robustness rules (memory allocator, slow frames). There are also 4 measurable attributes (95th-percentile (p95) frame time <= 16.7\,ms,
+download <= 40\,MB, portability, fire rate) and 2 qualitative ones (easy to learn, clear
+feedback). They are grouped by 4 stakeholders.
+\sub{1.2 Levels.} Each requirement has a level and a reason (\lk{LO1-requirements.md\#3-requirement-levels-and-system-decomposition}{LO1 sec.~3}): unit (pure
+rules such as ammo and reload), integration (systems working together through flecs and
+Jolt) or system (the whole game, e.g.\ frame time, download size).
+\sub{1.3 Approaches.} Each requirement has a test technique and an oracle (how we know
+the right answer): boundary-value tests, decision tables, state transitions, scenario tests for
+the safety rules, fixed-seed random tests, integration tests with the real Jolt engine,
+frame-time statistics and playtests. I also noted which approaches I rejected and why
+(testing every input, comparing screenshots).
+\sub{1.4 Appropriateness.} I listed the limits up front: global state and engine
+dependencies, randomness, no oracle for graphics or sound, and performance that depends
+on the hardware. Where a rule was unclear or looked buggy, I wrote an expected-fail
+(XFAIL) test instead of assuming the code was right. All 3 of these were real defects
+(\lk{LO3-results.md\#d1}{D1}-\lk{LO3-results.md\#d3}{D3}). Each technique also has a known weakness: boundary tests check one value at a time and
+can miss combinations; unit tests of the small rule functions can\ap{}t see the code that calls them (\lk{LO4-evaluation.md\#g1}{G1});
+integration tests run on one machine with a fixed \texttt{dt}; frame-time statistics
+depend on the route played; and a playtest with 2 people only shows big problems.
+
+\lo{2. Design and implement comprehensive test plans with instrumented code}{15\%}
+\sub{2.1 Test plan.} \ev{docs/LO2-test-plan.md} ranks the requirements by risk and fits
+them into a V-model, with a \qu{done when...} condition and a status for each. The plan
+changed as I went. I moved the rules of six systems into small pure functions that tests
+can call directly, called seams (e.g.\ \texttt{pistolTick}, \texttt{gameOutcome},
+\texttt{enemyNextState}). Known defects stayed as XFAIL tests until fixed, then became
+normal regression tests. The fixes were test-first: \lk{LO3-results.md\#d1}{D1}, \lk{LO3-results.md\#d2}{D2}, \lk{LO3-results.md\#d3}{D3} and \lk{LO3-results.md\#d5}{D5} each had a failing
+test before I changed the code (\lk{LO2-test-plan.md\#1-lifecycle}{LO2 sec.~1}).
+\sub{2.2 Evaluation.} The plan is strong for the game rules but weak at integration and
+system level. It lists six known gaps (untested links between systems, one person writing both requirements and tests, one test machine, few
+playtesters, ...) and how each one lowers confidence (\lk{LO2-test-plan.md\#5-evaluation-of-the-plan-22}{LO2 sec.~5}). LO4 later confirmed
+them, e.g.\ the untested links (\lk{LO4-evaluation.md\#g1}{G1}) and the single test machine (\lk{LO4-evaluation.md\#g4}{G4}).
+\sub{2.3 Instrumentation.} To make the game testable: fake versions of the drawing calls
+(link-time stubs), a game world that runs without a window and with a fixed \texttt{dt},
+and a small test harness that supports XFAIL tests (\ev{tests/test.h}). To measure it:
+gcov and llvm-cov coverage, ASan/UBSan memory checks, and a CSV log of every frame\ap{}s
+timing, split by render pass (\texttt{FRAME\_LOG}).
+\sub{2.4 Evaluation.} (\lk{LO2-test-plan.md\#6-evaluation-of-the-instrumentation-24}{LO2 sec.~6}) The frame log found defect \lk{LO3-results.md\#d4}{D4} (a missing profiler label), and its
+per-pass timings later showed that the \lk{LO1-requirements.md\#qa-1}{QA-1} (frame time) failure was in the shadow pass. Its limits:
+coverage only shows which code ran, fake functions can hide integration bugs, logging
+slightly changes the timing, with no input replay the system tests stay manual, and asserts on the C2 value ranges would
+check the equivalent mutants during play.
+
+\lo{3. Apply a wide variety of testing techniques and compute test coverage and yield}{25\%}
+\sub{3.1 Range.} \ev{docs/LO3-results.md} (\lk{LO3-results.md\#1-range-of-techniques-planned-vs-implemented-31}{Section~1}) compares the 14 techniques I planned
+and used: boundary-value tests, a decision table, state transitions, property tests, checks on the level
+data, scenario tests, timing tests with a fixed \texttt{dt}, 16 integration tests with the
+real Jolt engine (including 300 create/destroy cycles), hand-picked and systematic mutation
+testing, \texttt{malloc} fault injection (\texttt{-Wl,-{}-wrap}), manual system checks
+\lk{LO3-results.md\#s1}{S1}-\lk{LO3-results.md\#s6b}{S6b}, performance statistics and a think-aloud playtest.
+\sub{3.2 Criteria.} Each technique has its own measure of \qu{enough}: every boundary
+just below, on and above its value, every table rule, all 6 state transitions, 100\% of
+the branches that can actually run, a mutation score of at least 90\%, every requirement
+tested, and defects found per technique. Coverage alone was not enough: mutant A1 survived
+even with 100\% line coverage.
+\sub{3.3 Results.} 91 unit tests and 16 integration tests pass. The seams reach 100\% of
+reachable branches (\ev{docs/coverage-unit.txt}) and \texttt{physics.c} has 73\% line
+coverage. The tests kill 46 of 47 hand-picked mutants and 90.2\% of the systematic ones
+(excluding 8 equivalent mutants) (\ev{docs/mutation.txt}, \ev{docs/mutation-auto.txt}).
+\begin{itemize}
+\item Defects found and fixed: misaligned memory (\lk{LO3-results.md\#d1}{D1}), negative damage healing the player
+  (\lk{LO3-results.md\#d2}{D2}), a win turning into a death (\lk{LO3-results.md\#d3}{D3}, also seen in play), a missing profiler label (\lk{LO3-results.md\#d4}{D4}),
+  a physics step counter that was never reset, which can cause jitter above 60 fps (\lk{LO3-results.md\#d5}{D5}), and a build that failed on older compilers (\lk{LO3-results.md\#d8}{D8}).
+\item Still open: frame drops with many enemies (\lk{LO3-results.md\#d6}{D6}), collider edges (\lk{LO3-results.md\#d7}{D7}) and 5 usability
+  issues (\lk{LO3-results.md\#u1}{U1}-\lk{LO3-results.md\#u5}{U5}).
+\end{itemize}
+\sub{3.4 Evaluation.} (\lk{LO3-results.md\#5-evaluation-of-the-results-34}{LO3 sec.~5}) Tests that ran the real engine or game found the most: only 9
+tests used the real engine at LO3, yet one of them found \lk{LO3-results.md\#d5}{D5}, which no unit test could
+see, and the manual checks confirmed \lk{LO3-results.md\#d3}{D3}. The pure unit tests found 2 new defects (\lk{LO3-results.md\#d1}{D1},
+\lk{LO3-results.md\#d2}{D2}); their main value is catching old bugs that come back. The first systematic mutation run scored
+only 79.2\%, which showed that my hand-picked mutants were biased. I sorted all 25
+survivors: 6 showed real test gaps, e.g.\ no test used negative HP (5 new tests now kill them), 8 are equivalent, 10 are
+in untested HUD drawing code, and 1 needs a sanitizer.
+
+\lo{4. Evaluate the limitations of a given testing process}{20\%}
+\sub{4.1 Gaps.} \ev{docs/LO4-evaluation.md} lists 10 gaps, each with its effect and status.
+I closed \lk{LO4-evaluation.md\#g3}{G3}, \lk{LO4-evaluation.md\#g5}{G5} and \lk{LO4-evaluation.md\#g6}{G6} and reduced \lk{LO4-evaluation.md\#g8}{G8} with new tests, and \lk{LO4-evaluation.md\#g7}{G7} and \lk{LO4-evaluation.md\#g10}{G10} in LO5; \lk{LO4-evaluation.md\#g4}{G4} and \lk{LO4-evaluation.md\#g9}{G9} are partly
+done (one PC, 2 playtesters). I kept \lk{LO4-evaluation.md\#g1}{G1} (the code
+around the seams is untested) and \lk{LO4-evaluation.md\#g2}{G2} (no automated system tests) as limitations, because
+fixing them needs an input recording and replay system.
+\sub{4.2 Targets.} I set targets by risk, before looking at the results:
+\begin{itemize}
+\item 100\% of reachable seam branches (small pure functions, so a missed branch is an
+  unchecked rule); >= 70\% line coverage of game systems (drawing and audio code has no
+  useful oracle, so 100\% would be wasted effort);
+\item mutation score >= 90\% on both mutant sets (coverage alone missed mutant A1), and all
+  6 state transitions (the state machine is small, so every arrow is cheap);
+\item no open high-severity defects, and 300 restart cycles with no failure (a soak test: the
+  cycles repeat the same steps, so they give no failure probability);
+\item p95 frame time <= 16.7\,ms (60 fps) on low-end hardware and in the browser, measured
+  to within +/- 0.5\,ms at 95\% confidence (players notice stutter more than the mean, and
+  the precision target stops a few lucky runs counting as a pass);
+\item download <= 40\,MB (web players on slow connections).
+\end{itemize}
+\sub{4.3 Achieved vs.\ target.} (\lk{LO4-evaluation.md\#3-achieved-vs-target-43}{LO4 sec.~3}) Mutation, seam coverage, state transitions, defects and the 300-cycle restart soak test meet
+their targets (full restarts checked by hand, \lk{LO3-results.md\#s1}{S1}, \lk{LO3-results.md\#s2}{S2}). The download is 23\,MB, but the
+heap limit was never measured. \texttt{physics.c} reached 73\%, but it is the only system file
+measured and its ECS functions are untested.
+\textbf{QA-1 fails.} 3 runs looked like a pass (p95 8.0\,ms),
+but 10 runs found a worst p95 of 21.1\,ms: 2 of 10 runs failed (exact 95\% CI 3-56\%).
+A $t$-interval on the 10 p95s (12.0 +/- 3.95\,ms) would be misleading, because they split
+into two groups by how many enemies chased the player. In the slow frames, 15.5\,ms went to
+the shadow pass. The playtest (2 people) partly showed \lk{LO1-requirements.md\#qr-1}{QR-1} (T1 not timed)
+and did not meet \lk{LO1-requirements.md\#qr-2}{QR-2} (clear feedback: the low-timer warning scored 2.5 out of 5).
+\sub{4.4 Reaching targets.} Next steps, in order, with effort estimates (\lk{LO4-evaluation.md\#4-what-it-would-take-to-reach-the-remaining-targets-44}{LO4 sec.~4}):
+\begin{itemize}
+\item fix \lk{LO3-results.md\#d6}{D6}, e.g.\ animate each enemy once per frame instead of 5 times (\lk{LO5-review-ci.md\#r1}{R1}, \textasciitilde0.5-1 day), then
+  measure at a fixed 0, 5 and 10 enemies instead of doing more random runs (\textasciitilde30 min);
+\item make the timer and damage warnings stronger (\textasciitilde2-3 h), then playtest with
+  more people (\textasciitilde1 h);
+\item test on a low-end PC and in the browser (\textasciitilde1 h, needs the hardware);
+\item an input recording and replay system for \lk{LO4-evaluation.md\#g1}{G1}/\lk{LO4-evaluation.md\#g2}{G2} (\textasciitilde2 days, too big for this
+  project).
+\end{itemize}
+
+\lo{5. Conduct reviews, inspections, and design and implement automated testing processes}{20\%}
+\sub{5.1 Review.} I wrote an 8-item checklist based on the requirements and the LO4 gaps
+(code that calls the seams, the \qu{never below 0} rules behind the equivalent mutants, restart state, use
+of \texttt{dt}, cost per frame, debug keys, ...). I used it to review the 4 systems that
+call the seams and the enemy drawing code. I also ran Clang Static Analyzer and extra
+compiler warnings over all 35 source files (\ev{docs/LO5-review-ci.md}). The review found
+10 issues, including:
+\begin{itemize}
+\item \textbf{\lk{LO5-review-ci.md\#r1}{R1}, the likely cause of \lk{LO3-results.md\#d6}{D6}:} each enemy is animated on the CPU 5 times per frame
+  (once for each of the 4 shadow layers and once for the screen). This fits the
+  measured 3.9x ratio between shadow and world time; an A/B run would confirm it.
+\item \textbf{\lk{LO5-review-ci.md\#r4}{R4}:} the game systems got an unclamped \texttt{dt}, which the seam tests
+  could not see. Fixed.
+\item \textbf{\lk{LO5-review-ci.md\#r8}{R8}:} debug keys work in the public build, so a player can win instantly.
+\item \textbf{\lk{LO5-review-ci.md\#r7}{R7}:} no damage flash when the timer kills you, which matches playtest
+  finding \lk{LO3-results.md\#u5}{U5}.
+\end{itemize}
+I also checked that every write keeps HP, ammo and cooldown in range (>= 0, ammo <= capacity),
+which backs up 5 of the 8 equivalent mutants. Limits: one reviewer (also the author) and a fixed time box.
+\sub{5.2 Pipeline.} \ev{.github/workflows/ci.yml} runs on every push and pull request
+(Linux, clang). It first builds and runs the unit tests, then runs the sanitizer tests and
+a mutation score check side by side. Two more jobs build the shipped game for Linux (then
+run the integration tests against a cached Jolt build) and for the web (failing above
+40\,MB). On their first run they found \lk{LO3-results.md\#d8}{D8}: two files only compiled with a newer clang. Performance runs and playtests stay manual.
+\sub{5.3 Automation.} CI uses the same Makefile commands as I do locally. A commit passes
+only if all tests pass, the sanitizers find nothing and the mutation score is >= 90\%. The
+score check is a new \texttt{-{}-min-score} option, and I tested that it fails the build.
+\sub{5.4 Demonstration.} The clean \texttt{lo5} commit passed; this was the first time the
+sanitizers ever ran on this code. Then I pushed three commits with a planted fault each
+(\ev{docs/ci-demo/}). Each one failed only the job meant to catch it (run links in \lk{LO5-review-ci.md\#4-demonstrating-the-pipeline-54}{LO5 sec.~4},
+screenshots in \ev{docs/evidence/ci/}): bringing back \lk{LO3-results.md\#d3}{D3} failed the unit tests; allocating
+one byte too few failed only the sanitizers (every test still printed \qu{0 failed});
+deleting tests failed only the mutation check (85.1\%). With all three faults in one
+commit, only the unit tests failed (later jobs were skipped), so each fault needs its own
+commit.
+
+\end{document}

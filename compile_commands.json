@@ -1,0 +1,24 @@
+[
+  {
+    "file": "src/game/camera.c",
+    "arguments": [
+      "/opt/homebrew/opt/llvm/bin/clang",
+      "-c",
+      "-std=c23",
+      "-g",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Wstrict-aliasing",
+      "-Iinclude/raylib/src",
+      "-Iinclude/flecs/include",
+      "-DPROJECT_ROOT=\"/Users/metinis/Denio/EdJam2026\"",
+      "-Isrc",
+      "src/game/camera.c",
+      "-o",
+      "src/game/camera.o"
+    ],
+    "directory": "/Users/metinis/Denio/EdJam2026",
+    "output": "src/game/camera.o"
+  }
+]

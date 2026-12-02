@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="EN-us">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Friday 13th</title>
+    <style>
+        html, body { margin: 0; height: 100%; overflow: hidden; background-color: black; }
+        body { display: flex; align-items: center; justify-content: center; }
+        canvas.emscripten { display: block; border: 0px none; background-color: black; }
+    </style>
+  </head>
+  <body>
+    <canvas class=emscripten id=canvas oncontextmenu=event.preventDefault() tabindex=-1></canvas>
+    <script>
+        var Module = {
+            print: function(text) {
+                if (arguments.length > 1) text = Array.prototype.slice.call(arguments).join(' ');
+                console.log(text);
+            },
+            canvas: document.getElementById('canvas')
+        };
+    </script>
+    {{{ SCRIPT }}}
+  </body>
+</html>

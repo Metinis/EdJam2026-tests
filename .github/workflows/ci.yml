@@ -1,0 +1,109 @@
+# CI (docs/LO5-review-ci.md): unit tests, then sanitizers and the mutation gate;
+# in parallel, the shipped game is built for Linux (plus integration tests) and the web.
+# Performance runs and playtests stay manual (see the doc for why).
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CC: clang          # clang 18 on ubuntu-24.04 accepts -std=c23 (gcc 13 does not)
+  PYTHON: python3
+
+jobs:
+  unit:
+    name: build + unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch only the submodules the tests need (headers + flecs source)
+        run: git submodule update --init --depth 1 include/flecs include/raylib
+      - name: Unit tests
+        run: make test
+
+  sanitizers:
+    name: ASan + UBSan
+    needs: unit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 include/flecs include/raylib
+      - name: Unit tests under AddressSanitizer + UndefinedBehaviorSanitizer
+        run: make test-san
+
+  mutation:
+    name: mutation gate (>= 90%)
+    needs: unit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: git submodule update --init --depth 1 include/flecs include/raylib
+      - name: Hand-seeded mutation analysis with a score gate
+        run: make mutation MUTATION_GATE=90
+      - name: Keep the mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: bin/mutation.txt
+          if-no-files-found: ignore
+
+  game-linux:
+    name: native game build + integration tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: raylib build headers (no GPU needed to compile)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libgl1-mesa-dev
+      - name: Jolt cache key (the JoltC submodule commit)
+        id: jolt
+        run: echo "sha=$(git rev-parse HEAD:include/JoltC)" >> "$GITHUB_OUTPUT"
+      - name: Cache the Jolt build
+        uses: actions/cache@v4
+        with:
+          path: include/JoltC/build
+          key: joltc-linux-${{ steps.jolt.outputs.sha }}
+      - name: Build raylib, flecs, Jolt and the game (QA-3)
+        run: make dirs libs game
+      - name: Integration tests against the real Jolt engine
+        run: make test-integration
+
+  game-web:
+    name: web build + download size (QA-2)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+          # fixed install path, so the cached CMake builds below still point at it
+          actions-cache-folder: emsdk-cache
+      - name: Cache key (library submodule commits)
+        id: libs
+        run: echo "sha=$(git rev-parse HEAD:include/JoltC HEAD:include/raylib HEAD:include/flecs | sha1sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Cache the web library builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            include/raylib/build-web
+            include/flecs/build-web
+            include/JoltC/build-web
+          key: web-libs-v2-3.1.74-${{ steps.libs.outputs.sha }}
+      - name: Build the libraries and the game for the web
+        run: |
+          make web-libs CMAKE="$(command -v cmake)"
+          make web
+      - name: Download must be <= 40 MB (index.wasm + index.data)
+        run: |
+          bytes=$(( $(stat -c%s web/index.wasm) + $(stat -c%s web/index.data) ))
+          echo "download size: $bytes bytes ($((bytes / 1048576)) MB)"
+          test "$bytes" -le $((40 * 1048576))
