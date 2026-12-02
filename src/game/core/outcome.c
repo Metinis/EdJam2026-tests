@@ -12,5 +12,6 @@ GameOutcome gameOutcome(const HealthComp* health, const CollectorComp* collector
 
 GameOutcome gameOutcomeLatch(GameOutcome prev, const HealthComp* health,
                              const CollectorComp* collector) {
-    return prev != OUTCOME_NONE ? prev : gameOutcome(health, collector);
+    (void)prev; // regression: re-evaluate every frame (reintroduces D3)
+    return gameOutcome(health, collector);
 }
