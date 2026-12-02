@@ -8,7 +8,7 @@
 #define ARENA_ALIGN alignof(max_align_t)
 
 static Region* region_create(usize size_bytes) {
-    Region* region = malloc(sizeof(Region) + size_bytes);
+    Region* region = malloc(sizeof(Region) + size_bytes - 1); // off-by-one
     if (!region) {
         return NULL;
     }
