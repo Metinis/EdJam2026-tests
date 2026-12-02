@@ -1,8 +1,8 @@
 diff --git a/tests/test_pistol.c b/tests/test_pistol.c
-index 40e33e3..fcefcb5 100644
+index e94b77b..bd96a62 100644
 --- a/tests/test_pistol.c
 +++ b/tests/test_pistol.c
-@@ -142,14 +142,6 @@ int main(void) {
+@@ -146,14 +146,6 @@ int main(void) {
      RUN(r2_no_fire_during_cooldown);
      RUN(r3_no_fire_when_anim_blocks);
      RUN(r4_fire_last_round);

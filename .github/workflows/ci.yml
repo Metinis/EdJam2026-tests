@@ -85,19 +85,9 @@ jobs:
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 3.1.74
-          # fixed install path, so the cached CMake builds below still point at it
+          # caches the emsdk download only. The web libraries are built fresh each run,
+          # because emsdk installs to a new folder every time, which breaks a cached CMake build.
           actions-cache-folder: emsdk-cache
-      - name: Cache key (library submodule commits)
-        id: libs
-        run: echo "sha=$(git rev-parse HEAD:include/JoltC HEAD:include/raylib HEAD:include/flecs | sha1sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
-      - name: Cache the web library builds
-        uses: actions/cache@v4
-        with:
-          path: |
-            include/raylib/build-web
-            include/flecs/build-web
-            include/JoltC/build-web
-          key: web-libs-v2-3.1.74-${{ steps.libs.outputs.sha }}
       - name: Build the libraries and the game for the web
         run: |
           make web-libs CMAKE="$(command -v cmake)"

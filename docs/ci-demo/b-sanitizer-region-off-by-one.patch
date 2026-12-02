@@ -1,9 +1,9 @@
 diff --git a/src/memory/arena.c b/src/memory/arena.c
-index bd8f46e..05539f6 100644
+index 19818aa..52b0820 100644
 --- a/src/memory/arena.c
 +++ b/src/memory/arena.c
-@@ -9,7 +9,7 @@
- #define ARENA_ALIGN          alignof(max_align_t)
+@@ -8,7 +8,7 @@
+ #define ARENA_ALIGN alignof(max_align_t)
  
  static Region* region_create(usize size_bytes) {
 -    Region* region = malloc(sizeof(Region) + size_bytes);

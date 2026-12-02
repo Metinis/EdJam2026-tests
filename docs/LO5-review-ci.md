@@ -126,7 +126,7 @@ The pipeline runs on every push and pull request, and can also be started by han
 | 2. Sanitizers | Memory errors and undefined behaviour that pass silently in a normal run ([G7](LO4-evaluation.md#g7)). MinGW has no sanitizer runtime, so CI is the only place they can run | ~1 min | Every push and PR, after 1 |
 | 3. Mutation gate | A test suite that got weaker (deleted or loosened tests) even though everything still passes | ~2 min | Every push and PR, after 1 |
 | 4. Native game + integration | Build and portability faults ([QA-3](LO1-requirements.md#qa-3), like [D8](LO3-results.md#d8)) and engine-level regressions (like [D5](LO3-results.md#d5)) | Builds every library; the Jolt build is cached between runs | Every push and PR |
-| 5. Web build | Web build faults and a download over 40 MB ([QA-2](LO1-requirements.md#qa-2)) | Builds every library for the web; the builds are cached between runs | Every push and PR |
+| 5. Web build | Web build faults and a download over 40 MB ([QA-2](LO1-requirements.md#qa-2)) | Builds every library for the web from scratch on each run | Every push and PR |
 | Performance ([QA-1](LO1-requirements.md#qa-1)) | Frame-time regressions | Needs a GPU, a display and fixed hardware | **Manual** per release (`FRAME_LOG` + [`frame_stats.py`](../tools/frame_stats.py)) |
 | Playtest ([QR-1](LO1-requirements.md#qr-1)/2) | Usability | Needs people to judge | **Manual** per release ([playtest-protocol.md](playtest-protocol.md)) |
 
@@ -135,8 +135,8 @@ The pipeline runs on every push and pull request, and can also be started by han
   accepts `-std=c23` (Ubuntu 24.04's gcc 13 doesn't).
 - **Stages 1-3 fetch only the `flecs` and `raylib` submodules.** The unit tests need
   headers plus `flecs/distr/flecs.c` only; raylib calls are link-time stubs. Stages 4-5
-  fetch everything and cache the library builds, so the slow Jolt build only runs when
-  Jolt changes. Compiling raylib on Linux needs the X11/OpenGL headers, not a GPU.
+  fetch everything. Stage 4 caches its Jolt build; stage 5 can't, because emsdk installs to
+  a new folder on each run, which breaks a cached CMake build. Compiling raylib on Linux needs the X11/OpenGL headers, not a GPU.
 - **Separate jobs, so a failed run shows which check broke.** Stages 2 and 3 run in
   parallel after stage 1 because they are independent.
 - **Test levels follow the test pyramid.** Cheap, repeatable unit-level checks gate every
