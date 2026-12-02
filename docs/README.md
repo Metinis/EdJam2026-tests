@@ -102,8 +102,7 @@ Run these from the repo root (Windows: in an MSYS2 UCRT64 shell). More detail is
 
 | Run | Commit | Result |
 |---|---|---|
-| [lo5 #1](https://github.com/Metinis/EdJam2026-tests/actions/runs/45896933917) | `dd69e65` | All three checks passed |
-| [demo (a)](https://github.com/Metinis/EdJam2026-tests/actions/runs/45897781033) | `9d5dbdc` | Unit tests failed, as planned (bug [D3](LO3-results.md#d3) put back) |
-| [demo (b)](https://github.com/Metinis/EdJam2026-tests/actions/runs/45897787964) | `9c7a277` | Only the memory checks failed (allocation one byte too small) |
-| [demo (c)](https://github.com/Metinis/EdJam2026-tests/actions/runs/45897794968) | `d09dadc` | Only the mutation check failed (score fell to 85.1%) |
-| [game builds](https://github.com/Metinis/EdJam2026-tests/actions/runs/46892589482) | `794679d` | All five jobs passed, including the Linux and web game builds and the integration tests (after fixing [D8](LO3-results.md#d8), which their first run found) |
+| [baseline](https://github.com/Metinis/EdJam2026-tests/actions/runs/46901403581) | `464c3aa` | All five jobs passed, including the Linux and web game builds and the integration tests |
+| [demo (a)](https://github.com/Metinis/EdJam2026-tests/actions/runs/46901963885) | `688910b` | Unit tests failed, as planned (bug [D3](LO3-results.md#d3) put back) |
+| [demo (b)](https://github.com/Metinis/EdJam2026-tests/actions/runs/46902024521) | `180281d` | Only the memory checks failed (allocation one byte too small) |
+| [demo (c)](https://github.com/Metinis/EdJam2026-tests/actions/runs/46902148425) | `1f16bd7` | Only the mutation check failed (score fell to 85.1%) |

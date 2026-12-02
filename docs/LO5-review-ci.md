@@ -167,32 +167,30 @@ Verified locally: `make test` passes, `make mutation` passes at 97.9%, and
 ## 4. Demonstrating the pipeline (5.4)
 
 **Procedure used:**
-1. Pushed `lo5` and expected all three jobs to pass.
-2. For each patch in `docs/ci-demo/`, branched off `lo5`, applied it, committed and
+1. Pushed `main` and expected all five jobs to pass.
+2. For each patch in `docs/ci-demo/`, branched off `main`, applied it, committed and
    pushed, so each fault got its own run:
-   `git switch -C demo-a lo5 && git apply docs/ci-demo/a-unit-outcome-not-latched.patch && git commit -am "CI demo (a)" && git push -u origin demo-a`
+   `git switch -C demo-a main && git apply docs/ci-demo/a-unit-outcome-not-latched.patch && git commit -am "CI demo (a)" && git push -u origin demo-a`
    (the same for `demo-b` and `demo-c`).
 3. Recorded the run link and the failing job for each commit. The demo branches were
    never merged.
 
 | Commit | Planted fault (why it is realistic) | Expected (checked locally first) | CI result |
 |---|---|---|---|
-| (none) `lo5` | - (the baseline) | All stages pass | **All passed** ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/45896933917), commit `dd69e65`). The first time the sanitizers ran on this code: clean |
-| (a) `a-unit-outcome-not-latched.patch` | `gameOutcomeLatch` ignores the previous result, which brings back **[D3](LO3-results.md#d3)** (a "simplification" refactor) | **Stage 1** fails on 2 latch tests: `win_is_not_overturned_by_later_death` and `death_stays_latched_even_if_hp_recovers`. `make test` fails the same way locally | **Stage 1 failed** (`make: *** [Makefile:181: test] Error 1`); sanitizers and mutation skipped ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/45897781033), commit `9d5dbdc`) |
-| (b) `b-sanitizer-region-off-by-one.patch` | `region_create` allocates one byte too few (a classic off-by-one) | **Only stage 2** fails: ASan finds a heap-buffer-overflow when a test fills a region, e.g. `alloc_at_and_above_region_capacity`. Locally `make test` **passes**: the bug is silent without ASan | **Only stage 2 failed**: every suite printed `0 failed`, yet the sanitizer build stopped (`make: *** [Makefile:268: test-san] Error 2`). Stage 1 passed ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/45897787964), commit `9c7a277`) |
-| (c) `c-mutation-reload-tests-dropped.patch` | 8 pistol tests removed from `main` ("disabled as slow or flaky"), i.e. weakening tests to get a pass | **Only stage 3** fails: score 85.1% < 90%. Locally `make test` passes and `make mutation` fails at 85.1% | **Only stage 3 failed**: "mutation score 85.1% is below the gate of 90.0%"; [`pistol_logic.c`](../src/game/weapons/pistol_logic.c) fell to 4/11 (P1, P5-P10 survived). Stages 1 and 2 passed ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/45897794968), commit `d09dadc`) |
+| (none) `main` | - (the baseline) | All stages pass | **All five passed** ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/46901403581), commit `464c3aa`) |
+| (a) `a-unit-outcome-not-latched.patch` | `gameOutcomeLatch` ignores the previous result, which brings back **[D3](LO3-results.md#d3)** (a "simplification" refactor) | **Stage 1** fails on 2 latch tests: `win_is_not_overturned_by_later_death` and `death_stays_latched_even_if_hp_recovers`. `make test` fails the same way locally | **Stage 1 failed** (`make: *** [Makefile:182: test] Error 1`); sanitizers and mutation skipped ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/46901963885), commit `688910b`) |
+| (b) `b-sanitizer-region-off-by-one.patch` | `region_create` allocates one byte too few (a classic off-by-one) | **Only stage 2** fails: ASan finds a heap-buffer-overflow when a test fills a region, e.g. `alloc_at_and_above_region_capacity`. Locally `make test` **passes**: the bug is silent without ASan | **Only stage 2 failed**: every suite printed `0 failed`, yet the sanitizer build stopped (`make: *** [Makefile:272: test-san] Error 2`). Stage 1 passed ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/46902024521), commit `180281d`) |
+| (c) `c-mutation-reload-tests-dropped.patch` | 8 pistol tests removed from `main` ("disabled as slow or flaky"), i.e. weakening tests to get a pass | **Only stage 3** fails: score 85.1% < 90%. Locally `make test` passes and `make mutation` fails at 85.1% | **Only stage 3 failed**: "mutation score 85.1% is below the gate of 90.0%"; [`pistol_logic.c`](../src/game/weapons/pistol_logic.c) fell to 4/11 (P1, P5-P10 survived). Stages 1 and 2 passed ([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/46902148425), commit `1f16bd7`) |
 
 **Result.** Every planted fault was caught by the stage designed for it, and the clean
 baseline passed. Screenshots of the four runs are in
 [evidence/ci/](evidence/ci/) (`LO5.pdf`, `Demo-A/B/C.pdf`).
 
-Stages 4 and 5 were added after these demos. On their first run they failed and found a
-real defect, [D8](LO3-results.md#d8): two files only compiled with clang 21 or newer, so the game had only
-ever been built with one compiler version. After the fix all five jobs passed
-([run](https://github.com/Metinis/EdJam2026-tests/actions/runs/46892589482), commit `794679d`).
+When stages 4 and 5 were first added they failed and found a real defect,
+[D8](LO3-results.md#d8): two files only compiled with clang 21 or newer, so the game had only ever been
+built with one compiler version. The baseline run above includes them after the fix.
 
-An earlier attempt put all three patches in **one** commit (`be1fb98`, branch `demos`).
-Only stage 1 failed, and stages 2 and 3 were skipped because they depend on it, which hid
+An earlier attempt put all three patches in **one** commit. Only stage 1 failed, and stages 2 and 3 were skipped because they depend on it, which hid
 the other two faults. Each fault therefore needs its own commit.
 
 Each stage catches faults the earlier ones can't: (b) is invisible to plain tests, and (c)

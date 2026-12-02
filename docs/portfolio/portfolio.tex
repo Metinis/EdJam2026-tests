@@ -193,8 +193,7 @@ run the integration tests against a cached Jolt build) and for the web (failing 
 \sub{5.3 Automation.} CI uses the same Makefile commands as I do locally. A commit passes
 only if all tests pass, the sanitizers find nothing and the mutation score is >= 90\%. The
 score check is a new \texttt{-{}-min-score} option, and I tested that it fails the build.
-\sub{5.4 Demonstration.} The clean \texttt{lo5} commit passed; this was the first time the
-sanitizers ever ran on this code. Then I pushed three commits with a planted fault each
+\sub{5.4 Demonstration.} The clean commit passed all five jobs. Then I pushed three commits with a planted fault each
 (\ev{docs/ci-demo/}). Each one failed only the job meant to catch it (run links in \lk{LO5-review-ci.md\#4-demonstrating-the-pipeline-54}{LO5 sec.~4},
 screenshots in \ev{docs/evidence/ci/}): bringing back \lk{LO3-results.md\#d3}{D3} failed the unit tests; allocating
 one byte too few failed only the sanitizers (every test still printed \qu{0 failed});
