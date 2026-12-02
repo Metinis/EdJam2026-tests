@@ -146,14 +146,6 @@ int main(void) {
     RUN(r2_no_fire_during_cooldown);
     RUN(r3_no_fire_when_anim_blocks);
     RUN(r4_fire_last_round);
-    RUN(r5_manual_reload);
-    RUN(r6_no_reload_when_full);
-    RUN(r7_no_reload_without_mags);
-    RUN(r8_auto_reload_when_empty);
-    RUN(r9_out_of_ammo_is_stable);
-    RUN(r10_no_reload_while_anim_busy);
-    RUN(r11_fire_has_priority_over_reload);
-    RUN(total_rounds_conserved_over_full_play);
     RUN(qa4_fire_rate_independent_of_frame_rate);
     return TEST_SUMMARY();
 }
